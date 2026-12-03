@@ -353,11 +353,11 @@ def derive_school(school: str, year: int, rows: list[dict]) -> list[dict]:
     brk: dict[str, list] = defaultdict(list)
     for kind in ("summer_break", "winter_break", "spring_break"):
         brk[kind] += by.get(kind, [])
-    for cl in clusters(by.get("break", []), gap=5):  # 이름 없는 '방학'은 묶은 뒤 시작한 달로 정한다
+    for cl in clusters(by.get("break", []), gap=7):  # 이름 없는 '방학'은 묶은 뒤 시작한 달로 정한다
         m = cl[0][0].month
         brk["summer_break" if 5 <= m <= 9 else "spring_break" if m == 2 else "winter_break"] += cl
     for kind, items in brk.items():
-        for cl in clusters(items, gap=5):
+        for cl in clusters(items, gap=7):
             end = None
             span = (cl[-1][0] - cl[0][0]).days
             if span < 7:
@@ -403,8 +403,12 @@ def derive_year(year: int) -> None:
                                ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 
 
+def data_years() -> list[int]:
+    return sorted(int(p.name) for p in DATA.iterdir() if p.name.isdigit()) if DATA.exists() else []
+
+
 def cmd_derive(a) -> int:
-    for y in a.year or sorted(int(p.name) for p in DATA.iterdir() if p.name.isdigit()):
+    for y in a.year or data_years():
         derive_year(y)
     return 0
 
@@ -449,8 +453,8 @@ def cmd_site(a) -> int:
     shutil.copytree(ROOT / "web", out)
     index = {"schema_version": SCHEMA_VERSION, "generated": today().isoformat(), "kinds": KINDS, "offices": OFFICES,
              "years": {}}
-    for ydir in sorted((p for p in DATA.iterdir() if p.name.isdigit()), key=lambda p: p.name):
-        y = int(ydir.name)
+    for y in data_years():
+        ydir = DATA / str(y)
         offices = {}
         for p in sorted((ydir / "schools").glob("*.csv")):
             office = p.stem
