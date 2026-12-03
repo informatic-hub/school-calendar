@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>학사일정 캘린더 · 함께 자라기 커뮤니티 허브</title>
+<meta name="description" content="지역별·학교별 중간고사, 기말고사, 여름방학, 겨울방학 일정을 나이스 학사일정으로 모아 보여 줍니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <b><a href="https://informatic-hub.github.io/hub/">함께 자라기 커뮤니티 허브</a></b>
+  <nav><a href="https://informatic-hub.github.io/hub/">자료</a><a href="./" class="on">학사일정</a>
+  <a href="https://github.com/informatic-hub/school-calendar">GitHub</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>학사일정 캘린더</h1>
+    <p>지역과 학교를 고르면 중간고사, 기말고사, 방학 기간을 한눈에 볼 수 있습니다. 나이스 학사일정을 모아 정리한 값입니다.</p>
+  </div>
+
+  <section class="controls">
+    <label>학년도 <select id="year"></select></label>
+    <label>시도 <select id="office"></select></label>
+    <label>시군구 <select id="sigungu"><option value="">전체</option></select></label>
+    <label class="check"><input type="checkbox" id="general" checked> 일반계 고등학교만</label>
+    <label class="grow">학교 찾기 <input id="q" type="search" placeholder="학교 이름"></label>
+  </section>
+
+  <section class="kinds" id="kinds"></section>
+
+  <div class="tabs">
+    <button data-view="days" class="on">날짜별 보기</button>
+    <button data-view="schools">학교별 보기</button>
+    <span class="side" id="summary"></span>
+  </div>
+
+  <section id="days" class="view">
+    <div class="legend"><span>적음</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>많음</span>
+      <span class="side">칸의 색은 고른 학교 가운데 그날 해당 일정이 있는 학교의 비율입니다. 칸을 누르면 학교 목록이 나옵니다.</span></div>
+    <div id="grid" class="grid"></div>
+    <div id="detail" class="detail" hidden></div>
+  </section>
+
+  <section id="schools" class="view" hidden>
+    <p class="side">☆를 누르면 우리 학교로 저장되어 맨 위에 표시됩니다. 열 제목을 누르면 그 일정이 빠른 순으로 정렬합니다.</p>
+    <div class="tablewrap"><table id="table"></table></div>
+  </section>
+
+  <section class="about">
+    <h2>데이터와 정정</h2>
+    <ul>
+      <li>출처: <a href="https://open.neis.go.kr/">나이스 교육정보 개방 포털</a> 학사일정. 학교가 나이스에 입력한 일정을 매주 다시 받아 정리합니다.</li>
+      <li>학교마다 행사 이름이 달라 자동 분류가 틀릴 수 있습니다. 우리 학교 일정이 다르면 <a href="https://github.com/informatic-hub/school-calendar/blob/main/corrections/README.md">정정 방법</a>에 따라 고쳐 주세요. 정정한 일정은 ✎로 표시합니다.</li>
+      <li>원본 데이터(CSV)는 <a href="https://github.com/informatic-hub/school-calendar/tree/main/data">data 폴더</a>에 학년도와 시도별로 쌓입니다.</li>
+    </ul>
+    <p class="side" id="generated"></p>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

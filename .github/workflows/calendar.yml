@@ -1,0 +1,90 @@
+name: 학사일정
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 20 * * 0"   # 매주 월요일 05:00 KST
+  workflow_dispatch:
+    inputs:
+      years:
+        description: "학년도(여러 개는 공백으로). 비우면 현재 학년도"
+        required: false
+      offices:
+        description: "교육청 코드(여러 개는 공백으로). 비우면 전국. 인증키가 있을 때만"
+        required: false
+
+concurrency:
+  group: calendar
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/school_calendar.py check
+      - name: 바뀐 파일 확인
+        run: |
+          git fetch origin ${{ github.base_ref }} --depth=1
+          other=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -v '^corrections/' || true)
+          if [ -n "$other" ]; then echo "::warning::corrections/ 밖의 파일이 바뀌었습니다. 관리자 확인이 필요합니다:"; echo "$other"; fi
+
+  update:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      NEIS_API_KEY: ${{ secrets.NEIS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: 학사일정 받기
+        run: |
+          set -e
+          y=$(TZ=Asia/Seoul date +%Y); m=$(TZ=Asia/Seoul date +%-m)
+          cur=$([ "$m" -ge 3 ] && echo $y || echo $((y-1)))
+          years="${{ inputs.years }}"
+          if [ -z "$years" ]; then
+            years="$cur"
+            [ "$m" -le 2 ] && years="$years $((cur+1))"     # 1~2월: 다음 학년도 계획이 올라오기 시작
+            [ "$m" -ge 3 ] && [ "$m" -le 4 ] && years="$((cur-1)) $years"   # 3~4월: 지난 학년도 마지막 정리
+          fi
+          args=""; for yy in $years; do args="$args --year $yy"; done
+          if [ -n "$NEIS_API_KEY" ]; then
+            offices="${{ inputs.offices }}"
+            [ -z "$offices" ] && offices=$(python3 -c "import json;print(' '.join(json.load(open('schema/schema.json'))['offices']))")
+            for o in $offices; do args="$args --office $o"; done
+          fi
+          python3 scripts/school_calendar.py fetch $args --watch
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet && echo "바뀐 일정 없음" && exit 0
+          git commit -m "학사일정 갱신 $(TZ=Asia/Seoul date +%F)"
+          git push
+
+  deploy:
+    needs: [update]
+    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 scripts/school_calendar.py derive && python3 scripts/school_calendar.py site --out _site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
