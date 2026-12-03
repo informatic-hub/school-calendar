@@ -11,11 +11,27 @@ const COLS = [
   { kind: "spring_break", term: 0, label: "학년말 방학" },
 ];
 const state = {
-  index: null, data: null, year: null, office: null, sigungu: "", general: true, q: "",
+  index: null, data: null, year: null, office: null, sigungu: "", course: "general", q: "", onlyMembers: false, members: null,
   kinds: new Set(["midterm", "final"]), view: "days", sort: null, day: null,
   mine: new Set(JSON.parse(localStorage.getItem("myschools") || "[]")),
 };
 const cache = {};
+// 시도교육청 → 회원 등록 주소의 시도 이름
+const OFFICE_SIDO = { B10: "서울특별시", C10: "부산광역시", D10: "대구광역시", E10: "인천광역시", F10: "전남광주통합특별시",
+  G10: "대전광역시", H10: "울산광역시", I10: "세종특별자치시", J10: "경기도", K10: "강원특별자치도", M10: "충청북도",
+  N10: "충청남도", P10: "전북특별자치도", Q10: "전남광주통합특별시", R10: "경상북도", S10: "경상남도", T10: "제주특별자치도" };
+const SIDO_ALIAS = { "광주광역시": "전남광주통합특별시", "전라남도": "전남광주통합특별시", "강원도": "강원특별자치도", "전라북도": "전북특별자치도" };
+const COURSE = {
+  general: (s) => s.course === "고등학교" && s.track === "일반계",
+  high: (s) => s.course === "고등학교",
+  middle: (s) => s.course === "중학교",
+  all: () => true,
+};
+const ramp = (r, brk) => {
+  if (!r) return "";
+  const a = 0.1 + 0.9 * Math.pow(r, 0.75);
+  return `background:rgba(${brk ? "47,133,90" : "47,95,196"},${a.toFixed(3)})`;
+};
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const D = (s) => new Date(s + "T00:00:00");
@@ -38,8 +54,13 @@ async function load() {
   state.office = p.get("o") || null;
   state.sigungu = p.get("s") || "";
   if (p.get("k")) state.kinds = new Set(p.get("k").split(","));
+  if (p.get("c") && COURSE[p.get("c")]) state.course = p.get("c");
+  $("#course").value = state.course;
+  if (p.get("v")) state.view = p.get("v");
+  loadMembers();
   $("#generated").textContent = `정리한 날 ${state.index.generated} · 데이터 구조 버전 ${state.index.schema_version}`;
   renderKinds();
+  setView(state.view);
   await changeYear();
 }
 
@@ -49,17 +70,37 @@ function offices() {
 
 async function changeYear() {
   const os = offices();
-  $("#office").innerHTML = os.map((o) => `<option value="${o}">${esc(state.index.offices[o] || o)} (${state.index.years[state.year][o].schools})</option>`).join("");
-  if (!os.includes(state.office)) state.office = os.includes("B10") ? "B10" : os[0];
+  const total = os.reduce((a, o) => a + state.index.years[state.year][o].schools, 0);
+  $("#office").innerHTML = `<option value="ALL">전국 (${total.toLocaleString()})</option>` + os.map((o) => `<option value="${o}">${esc(state.index.offices[o] || o)} (${state.index.years[state.year][o].schools})</option>`).join("");
+  if (state.office !== "ALL" && !os.includes(state.office)) state.office = os.includes("B10") ? "B10" : os[0];
   $("#office").value = state.office;
   await changeOffice();
 }
 
+async function officeData(year, office) {
+  const key = `${year}/${office}`;
+  if (!cache[key]) cache[key] = fetch(`data/${key}.json`).then((r) => r.json());
+  return cache[key];
+}
+// 전국: 시도 파일을 모두 받아 하나로 합친다(학교마다 교육청 코드를 붙인다)
+async function allData(year) {
+  const key = `${year}/ALL`;
+  if (cache[key]) return cache[key];
+  const os = Object.keys(state.index.years[year] || {}).sort();
+  const parts = await Promise.all(os.map((o) => officeData(year, o)));
+  const out = { schools: [], events: [] };
+  parts.forEach((p, k) => {
+    const base = out.schools.length;
+    p.schools.forEach((s) => out.schools.push([...s.slice(0, 7), os[k]]));
+    p.events.forEach((e) => out.events.push([e[0] + base, ...e.slice(1)]));
+  });
+  return (cache[key] = out);
+}
+
 async function changeOffice() {
-  const key = `${state.year}/${state.office}`;
-  if (!cache[key]) cache[key] = await (await fetch(`data/${key}.json`)).json();
-  state.data = cache[key];
-  const sg = [...new Set(state.data.schools.map((s) => s[5]).filter(Boolean))].sort();
+  state.data = state.office === "ALL" ? await allData(state.year) : await officeData(state.year, state.office);
+  const sg = state.office === "ALL" ? [] : [...new Set(state.data.schools.map((s) => s[5]).filter(Boolean))].sort();
+  $("#sigungu").disabled = state.office === "ALL";
   $("#sigungu").innerHTML = `<option value="">전체</option>` + sg.map((x) => `<option>${esc(x)}</option>`).join("");
   if (!sg.includes(state.sigungu)) state.sigungu = "";
   $("#sigungu").value = state.sigungu;
@@ -70,8 +111,9 @@ async function changeOffice() {
 function schools() {
   const q = state.q.trim();
   return state.data.schools
-    .map((s, i) => ({ i, code: s[0], name: s[1], course: s[2], type: s[3], track: s[4], sigungu: s[5], found: s[6] }))
-    .filter((s) => (!state.general || s.track === "일반계" || s.course !== "고등학교")
+    .map((s, i) => ({ i, code: s[0], name: s[1], course: s[2], type: s[3], track: s[4], sigungu: s[5], found: s[6], office: s[7] || state.office }))
+    .filter((s) => COURSE[state.course](s)
+      && (!state.onlyMembers || isMember(s))
       && (!state.sigungu || s.sigungu === state.sigungu)
       && (!q || s.name.includes(q)));
 }
@@ -87,8 +129,26 @@ function renderKinds() {
   $("#kinds").innerHTML = ks.map(([k, v]) => `<button data-k="${k}" class="${state.kinds.has(k) ? "on" : ""}">${esc(v.label)}</button>`).join("");
 }
 
+// 회원 학교(회원 학교 지도에 등록한 학교). 등록 서버가 연결되어 있을 때만 사용한다.
+async function loadMembers() {
+  if (!window.REGISTER_API) return;
+  try {
+    const d = await (await fetch(window.REGISTER_API)).json();
+    if (!d.ok || !d.schools?.length) return;
+    state.members = new Map(d.schools.map(([name, region, , , , n]) => {
+      const sido = region.split(" ")[0];
+      return [`${name}|${SIDO_ALIAS[sido] || sido}`, n];
+    }));
+    $("#memberWrap").hidden = false;
+    $("#memberWrap").title = `등록한 학교 ${d.schools.length}곳`;
+  } catch (e) { /* 회원 집계를 못 받아도 일정은 그대로 본다 */ }
+}
+function isMember(s) { return !!state.members?.has(`${s.name}|${OFFICE_SIDO[s.office]}`); }
+
 function syncUrl() {
   const p = new URLSearchParams({ y: state.year, o: state.office });
+  if (state.course !== "general") p.set("c", state.course);
+  if (state.view !== "days") p.set("v", state.view);
   if (state.sigungu) p.set("s", state.sigungu);
   p.set("k", [...state.kinds].join(","));
   history.replaceState(null, "", "?" + p.toString());
@@ -100,7 +160,9 @@ function render() {
   const evs = eventsOf(new Set(list.map((s) => s.i))).filter((e) => state.kinds.has(e.kind));
   const withEv = new Set(evs.map((e) => e.s)).size;
   $("#summary").textContent = `학교 ${list.length}곳 · 일정이 있는 학교 ${withEv}곳`;
-  if (state.view === "days") renderDays(list, evs); else renderTable(list);
+  if (state.view === "days") renderDays(list, evs);
+  else if (state.view === "nation") renderNation();
+  else renderTable(list);
 }
 
 function renderDays(list, evs) {
@@ -128,16 +190,67 @@ function renderDays(list, evs) {
       const k = iso(d);
       const n = byDay.get(k)?.size || 0;
       const r = n / total;
-      const l = n === 0 ? 0 : r > 0.75 ? 4 : r > 0.5 ? 3 : r > 0.25 ? 2 : 1;
       const mine = n && [...byDay.get(k).keys()].some((i) => mineIdx.has(i));
-      const cls = ["c", d.getDay() % 6 === 0 ? "we" : "", state.day === k ? "sel" : "", mine ? "mine" : ""].join(" ");
-      h += `<div class="${cls}" data-d="${k}" data-l="${l}" title="${mm + 1}월 ${dd}일(${WD[d.getDay()]}) ${n}곳">${n || ""}</div>`;
+      const cls = ["c", d.getDay() % 6 === 0 ? "we" : "", state.day === k ? "sel" : "", mine ? "mine" : "", r > 0.45 ? "hot" : ""].join(" ");
+      h += `<div class="${cls}" data-d="${k}" style="${ramp(r, onlyBreak)}" title="${mm + 1}월 ${dd}일(${WD[d.getDay()]}) ${n}곳 (${Math.round(r * 100)}%)">${n || ""}</div>`;
     }
   }
   const g = $("#grid");
   g.className = "grid" + (onlyBreak ? " brk" : "");
   g.innerHTML = h;
+  $("#days").classList.toggle("brkmode", onlyBreak);
+  // 가장 많은 날(평일) 세 곳
+  const top = [...byDay.entries()].filter(([k]) => D(k).getDay() % 6 !== 0)
+    .map(([k, m]) => [k, m.size]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3);
+  $("#peaks").innerHTML = top.length ? `<span class="t">가장 많은 날</span>` + top.map(([k, n]) =>
+    `<span class="pk" data-d="${k}"><b>${md(k)}</b>${n.toLocaleString()}곳<span class="r">${Math.round((n / total) * 100)}%</span></span>`).join("") : "";
   renderDetail(list, byDay);
+}
+
+// 시도별 비교: 행은 시도, 열은 주(월요일 시작). 그 주 평일에 일정이 하루라도 있는 학교의 비율.
+async function renderNation() {
+  const y = Number(state.year);
+  const box = $("#ngrid");
+  box.innerHTML = `<p class="empty">전국 자료를 불러오는 중입니다.</p>`;
+  const all = await allData(state.year);
+  if (state.view !== "nation") return;
+  const start = new Date(y, 2, 1); start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  const end = new Date(y + 1, 2, 0);
+  const weeks = [];
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 7)) weeks.push(new Date(d));
+  const wk = (s) => Math.floor((D(s) - start) / 604800000);
+  const sch = all.schools.map((s, i) => ({ i, name: s[1], course: s[2], track: s[4], office: s[7] }))
+    .filter((s) => COURSE[state.course](s) && (!state.onlyMembers || isMember(s)));
+  const ok = new Set(sch.map((s) => s.i));
+  const offices = Object.keys(state.index.years[state.year] || {}).sort();
+  const cnt = {}, seen = {};
+  for (const s of sch) cnt[s.office] = (cnt[s.office] || 0) + 1;
+  const onlyBreak = [...state.kinds].every((k) => state.index.kinds[k]?.group === "break");
+  for (const e of all.events) {
+    if (!ok.has(e[0]) || !state.kinds.has(e[1])) continue;
+    const o = all.schools[e[0]][7];
+    for (let d = D(e[3]); d <= D(e[4]); d.setDate(d.getDate() + 1)) {
+      if (d.getDay() % 6 === 0) continue;
+      const w = Math.floor((d - start) / 604800000);
+      const k = `${o}:${w}`;
+      (seen[k] ||= new Set()).add(e[0]);
+    }
+  }
+  const cols = `86px repeat(${weeks.length},minmax(9px,1fr))`;
+  // 월 표시는 그 주 금요일이 속한 달이 바뀌는 열에만 단다
+  const fri = (w) => new Date(w.getFullYear(), w.getMonth(), w.getDate() + 4).getMonth();
+  let h = `<div></div>` + weeks.map((w, i) => `<div class="mh">${i === 0 || fri(w) !== fri(weeks[i - 1]) ? `${fri(w) + 1}월` : ""}</div>`).join("");
+  const row = (label, o, n, get) => `<div class="o">${label}<small>${n}</small></div>` + weeks.map((w, i) => {
+    if (!n) return `<div class="w na"></div>`;
+    const v = get(i), r = v / n;
+    return `<div class="w" data-o="${o}" data-w="${iso(w)}" style="${ramp(r, onlyBreak)}" title="${esc(label)} ${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${v}곳 (${Math.round(r * 100)}%)"></div>`;
+  }).join("");
+  const tot = sch.length;
+  h += `<div class="tot" style="display:contents">` + row("전국", "ALL", tot, (i) => offices.reduce((a, o) => a + (seen[`${o}:${i}`]?.size || 0), 0)) + `</div>`;
+  for (const o of offices) h += row(esc(state.index.offices[o] || o), o, cnt[o] || 0, (i) => seen[`${o}:${i}`]?.size || 0);
+  box.style.gridTemplateColumns = cols;
+  box.innerHTML = h;
+  $("#nation").classList.toggle("brkmode", onlyBreak);
 }
 
 function renderDetail(list, byDay) {
@@ -191,19 +304,28 @@ function renderTable(list) {
 $("#year").onchange = (e) => { state.year = e.target.value; changeYear(); };
 $("#office").onchange = (e) => { state.office = e.target.value; state.sigungu = ""; changeOffice(); };
 $("#sigungu").onchange = (e) => { state.sigungu = e.target.value; state.day = null; render(); };
-$("#general").onchange = (e) => { state.general = e.target.checked; render(); };
+$("#course").onchange = (e) => { state.course = e.target.value; state.day = null; render(); };
+$("#members").onchange = (e) => { state.onlyMembers = e.target.checked; state.day = null; render(); };
+$("#peaks").onclick = (e) => { const p = e.target.closest(".pk"); if (p) { state.day = p.dataset.d; render(); } };
+$("#ngrid").onclick = async (e) => {
+  const c = e.target.closest(".w"); if (!c || !c.dataset.o) return;
+  state.office = c.dataset.o; state.sigungu = ""; state.day = c.dataset.w; $("#office").value = state.office;
+  setView("days"); await changeOffice(); state.day = c.dataset.w; render();
+};
 $("#q").oninput = (e) => { state.q = e.target.value; render(); };
 $("#kinds").onclick = (e) => {
   const k = e.target.dataset.k; if (!k) return;
   if (state.kinds.has(k) && state.kinds.size > 1) state.kinds.delete(k); else state.kinds.add(k);
   renderKinds(); render();
 };
-document.querySelector(".tabs").onclick = (e) => {
-  const v = e.target.dataset.view; if (!v) return;
+function setView(v) {
   state.view = v;
   document.querySelectorAll(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
-  $("#days").hidden = v !== "days"; $("#schools").hidden = v !== "schools";
-  render();
+  $("#days").hidden = v !== "days"; $("#nation").hidden = v !== "nation"; $("#schools").hidden = v !== "schools";
+}
+document.querySelector(".tabs").onclick = (e) => {
+  const v = e.target.dataset.view; if (!v) return;
+  setView(v); render();
 };
 $("#grid").onclick = (e) => {
   const d = e.target.dataset.d; if (!d) return;

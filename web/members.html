@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>회원 학교 지도 · 함께 자라기 커뮤니티 허브</title>
+<meta name="description" content="함께 자라기 커뮤니티 회원 선생님들의 학교를 지도에 모으고, 지역별 교직 경력과 신규 선생님 분포를 보여 줍니다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="members.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <b><a href="https://informatic-hub.github.io/hub/">함께 자라기 커뮤니티 허브</a></b>
+  <nav><a href="https://informatic-hub.github.io/hub/">자료</a><a href="./">학사일정</a><a href="members.html" class="on">회원 학교 지도</a>
+  <a href="https://github.com/informatic-hub/school-calendar">GitHub</a></nav>
+</div></header>
+
+<main class="wrap">
+  <div class="hero">
+    <h1>회원 학교 지도</h1>
+    <p>선생님의 학교를 등록하면 지도에 표시됩니다. 같은 학교에 여러 분이 계시면 숫자로 함께 보입니다. 임용연도와 전입연도로 지역별 교직 경력과 신규 선생님 분포를 계산합니다.</p>
+  </div>
+  <div id="demo" class="banner" hidden>지금 보이는 값은 화면 확인용 예시 데이터입니다. 등록 서버를 연결하면 실제 등록 결과로 바뀝니다.</div>
+
+  <div class="mgrid">
+    <section class="view mapcard">
+      <div class="maphead">
+        <div class="selects">
+          <label>지역 <select id="sido"><option value="">전국</option></select></label>
+          <label>지도 색 <select id="color"><option value="n">등록 인원</option><option value="new">신규 선생님 비율</option><option value="career">평균 교직 연차</option><option value="tenure">이 학교 평균 근무</option></select></label>
+        </div>
+        <div class="kpis">
+          <span><b id="kT">0</b> 선생님</span><span><b id="kS">0</b> 학교</span><span><b id="kN">-</b> 신규</span>
+        </div>
+      </div>
+      <div id="mapbox" class="mapbox">
+        <canvas id="map"></canvas>
+        <div id="pins"></div>
+        <div id="tip" class="tip" hidden></div>
+      </div>
+      <div class="legend mlegend">
+        <span class="dot h"></span>고등학교 <span class="dot m"></span>중학교
+        <span id="scale" class="scale"></span>
+        <span class="side">점 안의 숫자는 그 학교에 등록한 선생님 수입니다. 지역을 누르면 확대됩니다.</span>
+      </div>
+    </section>
+
+    <section class="view regcard" id="reg">
+      <h2 id="regTitle">우리 학교 등록하기</h2>
+      <div id="mine" class="mine" hidden></div>
+      <form id="form" autocomplete="off">
+        <label>학교 <input id="q" type="search" placeholder="학교 이름 (예: 당곡고)"></label>
+        <div id="list" class="picklist"></div>
+        <div id="chosen" class="chosen" hidden></div>
+        <div class="two">
+          <label>임용연도 <select id="hire"></select></label>
+          <label>이 학교 전입연도 <select id="move"></select></label>
+        </div>
+        <p id="calc" class="calc"></p>
+        <label id="codeWrap" hidden>모임 코드 <input id="code" type="text" placeholder="커뮤니티에서 안내한 코드"></label>
+        <button id="submit" class="go" type="submit">지도에 등록</button>
+        <p id="msg" class="msg"></p>
+      </form>
+      <details class="privacy">
+        <summary>어떤 정보가 공개되나요?</summary>
+        <ul>
+          <li>이름, 이메일, 과목은 받지 않습니다.</li>
+          <li>공개되는 값은 학교별 등록 인원과 지역별 집계뿐입니다. 3명보다 적은 지역은 경력 통계를 표시하지 않습니다.</li>
+          <li>입력한 연도는 운영자만 볼 수 있는 구글 시트에 저장됩니다.</li>
+          <li>등록한 브라우저에서 언제든 고치거나 지울 수 있습니다.</li>
+        </ul>
+      </details>
+    </section>
+  </div>
+
+  <section class="view stats">
+    <h2>지역별 교직 경력</h2>
+    <p class="side">교직 연차는 올해에서 임용연도를 빼고 1을 더한 값이고, 근무 연수는 이 학교에서 몇 년째인지입니다. 신규는 임용 <span id="ny">3</span>년 이내입니다.</p>
+    <div class="tablewrap"><table id="sidoTable"></table></div>
+    <div class="dists">
+      <div><h3>교직 연차</h3><div id="dCareer" class="bars"></div></div>
+      <div><h3>이 학교 근무 연수</h3><div id="dTenure" class="bars"></div></div>
+    </div>
+  </section>
+
+  <section class="about">
+    <h2>데이터</h2>
+    <ul>
+      <li>학교 위치: 공공데이터포털 전국초중등학교위치표준데이터(<span id="ref"></span> 기준), 시군구 경계와 함께 <a href="https://github.com/greatsong/map">greatsong/map</a>에서 가져왔습니다.</li>
+      <li>학교별 고사·방학 일정은 <a href="./">학사일정</a>에서 볼 수 있습니다. 학사일정의 날짜별 보기에서 '회원 학교만'을 고르면 등록한 학교의 일정만 모아 봅니다.</li>
+    </ul>
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="members.js"></script>
+</body>
+</html>

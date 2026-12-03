@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="wrap">
   <b><a href="https://informatic-hub.github.io/hub/">함께 자라기 커뮤니티 허브</a></b>
-  <nav><a href="https://informatic-hub.github.io/hub/">자료</a><a href="./" class="on">학사일정</a>
+  <nav><a href="https://informatic-hub.github.io/hub/">자료</a><a href="./" class="on">학사일정</a><a href="members.html">회원 학교 지도</a>
   <a href="https://github.com/informatic-hub/school-calendar">GitHub</a></nav>
 </div></header>
 
@@ -25,7 +25,10 @@
     <label>학년도 <select id="year"></select></label>
     <label>시도 <select id="office"></select></label>
     <label>시군구 <select id="sigungu"><option value="">전체</option></select></label>
-    <label class="check"><input type="checkbox" id="general" checked> 일반계 고등학교만</label>
+    <label>학교급 <select id="course">
+      <option value="general">일반계 고등학교</option><option value="high">고등학교 전체</option>
+      <option value="middle">중학교</option><option value="all">중·고 전체</option></select></label>
+    <label class="check" id="memberWrap" hidden><input type="checkbox" id="members"> 회원 학교만</label>
     <label class="grow">학교 찾기 <input id="q" type="search" placeholder="학교 이름"></label>
   </section>
 
@@ -33,15 +36,23 @@
 
   <div class="tabs">
     <button data-view="days" class="on">날짜별 보기</button>
+    <button data-view="nation">시도별 비교</button>
     <button data-view="schools">학교별 보기</button>
     <span class="side" id="summary"></span>
   </div>
 
   <section id="days" class="view">
-    <div class="legend"><span>적음</span><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>많음</span>
+    <div id="peaks" class="peaks"></div>
+    <div class="legend"><span>0%</span><i class="ramp"></i><span>100%</span>
       <span class="side">칸의 색은 고른 학교 가운데 그날 해당 일정이 있는 학교의 비율입니다. 칸을 누르면 학교 목록이 나옵니다.</span></div>
     <div id="grid" class="grid"></div>
     <div id="detail" class="detail" hidden></div>
+  </section>
+
+  <section id="nation" class="view" hidden>
+    <div class="legend"><span>0%</span><i class="ramp"></i><span>100%</span>
+      <span class="side">한 칸은 한 주(월~금)입니다. 그 주에 일정이 하루라도 있는 학교의 비율을 시도마다 나타냅니다. 칸을 누르면 그 시도의 날짜별 보기로 갑니다.</span></div>
+    <div id="ngrid" class="ngrid"></div>
   </section>
 
   <section id="schools" class="view" hidden>
@@ -59,6 +70,7 @@
     <p class="side" id="generated"></p>
   </section>
 </main>
+<script src="config.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

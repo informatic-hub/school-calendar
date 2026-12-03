@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import csv
 import datetime as dt
 import json
@@ -234,8 +235,9 @@ def cmd_fetch(a) -> int:
     years = a.year or [school_year_of(today())]
     for y in years:
         if a.office:
-            for o in a.office:
-                fetch_office(y, o, a.course)
+            for course in a.course or ["고등학교"]:
+                for o in a.office:
+                    fetch_office(y, o, course)
         if a.school:
             for s in a.school:
                 fetch_school(y, find_office(s), s)
@@ -472,6 +474,11 @@ def cmd_site(a) -> int:
     if out.exists():
         shutil.rmtree(out)
     shutil.copytree(ROOT / "web", out)
+    # 브라우저가 지난 스크립트를 쓰지 않도록 js·css 주소에 내용 해시를 붙인다
+    stamp = hashlib.sha1(b"".join(f.read_bytes() for f in sorted((ROOT / "web").glob("*.[jc]s*")))).hexdigest()[:8]
+    for page in out.glob("*.html"):
+        html = re.sub(r'((?:src|href)=")((?!https?:)[\w./-]+\.(?:js|css))"', rf'\g<1>\g<2>?v={stamp}"', page.read_text(encoding="utf-8"))
+        page.write_text(html, encoding="utf-8")
     index = {"schema_version": SCHEMA_VERSION, "generated": today().isoformat(), "kinds": KINDS, "offices": OFFICES,
              "years": {}}
     for y in data_years():
@@ -508,7 +515,7 @@ def main() -> int:
     f.add_argument("--office", action="append")
     f.add_argument("--school", action="append")
     f.add_argument("--watch", action="store_true")
-    f.add_argument("--course", default="고등학교")
+    f.add_argument("--course", action="append", help="학교급(고등학교, 중학교). 여러 번 줄 수 있다. 기본은 고등학교")
     f.set_defaults(fn=cmd_fetch)
     g = sub.add_parser("derive")
     g.add_argument("--year", type=int, action="append")
