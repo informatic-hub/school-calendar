@@ -49,7 +49,7 @@ EVENT_COLS = ["school_code", "year", "kind", "term", "start", "end", "days", "gr
 CORR_COLS = ["school_code", "year", "kind", "term", "start", "end", "grades", "action", "note", "github"]
 
 # 저장할 행만 고른다: 고사, 방학, 개학. 나머지 행사는 저장하지 않는다.
-KEEP_ROW = re.compile(r"중간|기말|지필|고사|방학|개학")
+KEEP_ROW = re.compile(r"중간|기말|지필|고사|시험|평가|방학|개학")
 
 
 def today() -> dt.date:
@@ -210,14 +210,24 @@ def fetch_office(year: int, office: str, course: str) -> None:
     schools = [to_school(r) for r in info]
     codes = {s["school_code"] for s in schools}
     a, b = year_range(year)
-    raw = neis_all("SchoolSchedule", {"ATPT_OFCDC_SC_CODE": office, "SCHUL_CRSE_SC_NM": course,
-                                      "AA_FROM_YMD": a, "AA_TO_YMD": b})
+    # 학사일정 API는 학교 코드가 필수다. 학교마다 1년치를 한 번(최대 1,000행)에 받는다.
+    raw, failed = [], []
+    for i, sc in enumerate(schools, 1):
+        try:
+            raw += neis_all("SchoolSchedule", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": sc["school_code"],
+                                               "AA_FROM_YMD": a, "AA_TO_YMD": b})
+        except Exception as e:  # noqa: BLE001
+            failed.append(sc["school_code"])
+            print(f"  실패 {sc['school_code']} {sc['name']}: {e}", file=sys.stderr)
+        if i % 100 == 0:
+            print(f"  {office} {i}/{len(schools)}", flush=True)
+    codes -= set(failed)  # 실패한 학교는 지난 자료를 그대로 둔다
+    schools = [s for s in schools if s["school_code"] in codes]
     rows = [to_row(r) for r in raw if KEEP_ROW.search(r["EVENT_NM"])]
-    codes |= {r["school_code"] for r in rows}
     merge_by_school(ypath(year, "schools", office), SCHOOL_COLS, schools, codes, key=lambda r: r["school_code"])
     merge_by_school(ypath(year, "rows", office), ROW_COLS, rows, codes,
                     key=lambda r: (r["school_code"], r["date"], r["event"]))
-    print(f"{year} {office}: 학교 {len(schools)}곳, 학사일정 {len(raw)}행 중 {len(rows)}행 저장")
+    print(f"{year} {office}: 학교 {len(schools)}곳, 학사일정 {len(raw)}행 중 {len(rows)}행 저장, 실패 {len(failed)}곳", flush=True)
 
 
 def cmd_fetch(a) -> int:
@@ -237,10 +247,12 @@ def cmd_fetch(a) -> int:
 
 
 # ---------------- derive ----------------
-EXAM_EXCLUDE = re.compile(r"모의|학력평가|수능|수학능력|대비|준비|성적|결과|확인|발표|이의|채점|감독|시간표|공지|평가회|계획|연수|수행|원서|추가|재시험|결시")
-MID = re.compile(r"중간|1\s*차\s*지필|지필\D{0,4}1\s*차|1\s*회\s*고사|1\s*차\s*고사")
-FIN = re.compile(r"기말|2\s*차\s*지필|지필\D{0,4}2\s*차|2\s*회\s*고사|2\s*차\s*고사")
-GENERIC_EXAM = re.compile(r"지필|정기\s*고사|고사")
+EXAM_EXCLUDE = re.compile(r"모의|학력|수능|수학능력|진단|체력|체격|건강|실기|면접|논술|검정|자격|대비|준비|성적|결과|확인|발표|이의|채점|감독|시간표|공지|평가회|계획|연수|수행|원서|추가|재시험|결시|영어듣기|듣기평가|선발|입학|전형")
+EXAM_WORD = r"(?:지필|정기|고사|시험|평가)"
+NUM = re.compile(r"(?:제\s*)?([1-4])\s*(?:차|회)\s*" + EXAM_WORD + r"|(?:지필|정기)\D{0,6}([1-4])\s*(?:차|회)")
+MID = re.compile(r"중간")
+FIN = re.compile(r"기말|학기\s*말\s*" + EXAM_WORD)
+GENERIC_EXAM = re.compile(r"지필|정기\s*(?:고사|시험|평가)|고사")
 BREAK = re.compile(r"방학")
 BREAK_EXCLUDE = re.compile(r"방학\s*식|방학\s*중|방학\s*전|방학\s*계획|방학\s*과제|보충|방과후|캠프|특강|돌봄|준비|회의|직원|연수|안내|신청")
 NAME_GRADES = re.compile(r"(\d(?:\s*[,·~\-]\s*\d)*)\s*학년|\((\d(?:\s*[,·]\s*\d)*)\)")
@@ -267,6 +279,11 @@ def classify(event: str) -> str | None:
         return "midterm"
     if FIN.search(event):
         return "final"
+    m = NUM.search(event)  # '1차 정기시험', '제2회 지필평가'. 3·4회는 2학기의 중간·기말로 본다
+    if m:
+        return "midterm" if int(m.group(1) or m.group(2)) % 2 else "final"
+    if FIN.search(event):
+        return "final"
     if GENERIC_EXAM.search(event):
         return "exam"
     return None
@@ -289,6 +306,10 @@ def d(s: str) -> dt.date:
 
 
 def term_of(date: dt.date, names: list[str]) -> int:
+    for n in names:
+        m = NUM.search(n)
+        if m and int(m.group(1) or m.group(2)) >= 3:
+            return 2
     for n in names:
         m = TERM_IN_NAME.search(n)
         if m:
