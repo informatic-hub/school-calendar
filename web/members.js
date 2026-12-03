@@ -80,18 +80,40 @@ function scaleLegend() {
   const el = $("#scale");
   if (st.color === "n") { el.innerHTML = `<span>적음</span><i style="background:linear-gradient(90deg,rgba(47,111,222,.18),rgba(47,111,222,.78))"></i><span>많음</span>`; return; }
   const c = COLOR[st.color], rows = sidoRows();
-  if (!rows.length) { el.innerHTML = `<span class="muted">지역마다 3명 이상 모이면 색으로 표시합니다</span>`; return; }
+  if (!rows.length) { el.innerHTML = `<span class="muted">지역마다 3명 이상 모이면 색으로 표시합니다.</span>`; return; }
   const vs = rows.map(c.v), lo = rows[vs.indexOf(Math.min(...vs))], hi = rows[vs.indexOf(Math.max(...vs))];
   el.innerHTML = `<span>${c.fmt(lo)}</span><i style="background:linear-gradient(90deg,rgba(${c.rgb},.12),rgba(${c.rgb},.87))"></i><span>${c.fmt(hi)}</span>`;
 }
 
-function pinSize(n) { return Math.round(10 + 5 * Math.sqrt(n)); }
+function pinSize(n) { return Math.round(9 + 6 * Math.sqrt(n)); }
+// 전국 보기에서 시도 원을 놓을 자리(서로 겹치지 않게 정한 대표 위치)
+const SIDO_AT = {
+  "서울특별시": [37.56, 126.98], "인천특별시": [37.45, 126.42], "인천광역시": [37.45, 126.42], "경기도": [37.2, 127.38],
+  "강원특별자치도": [37.75, 128.3], "충청북도": [36.8, 127.8], "충청남도": [36.5, 126.78], "세종특별자치시": [36.66, 127.2],
+  "대전광역시": [36.3, 127.42], "전북특별자치도": [35.72, 127.15], "전남광주통합특별시": [34.85, 126.95],
+  "경상북도": [36.35, 128.75], "대구광역시": [35.87, 128.6], "울산광역시": [35.56, 129.33], "경상남도": [35.3, 128.25],
+  "부산광역시": [35.12, 129.05], "제주특별자치도": [33.38, 126.55],
+};
 function placePins() {
-  const P = st.view.P, zoomed = !!st.sel;
-  const list = st.schools.filter((s) => !st.sel || sidoOf(s.region) === st.sel);
+  const P = st.view.P;
+  const mineKey = st.mine && `${st.mine.school}|${st.mine.region}`;
+  if (!st.sel) {
+    // 전국: 시도마다 원 하나, 안에 합계 하나
+    const sum = {};
+    for (const s of st.schools) { const k = sidoOf(s.region); (sum[k] ||= { n: 0, schools: 0 }); sum[k].n += s.n; sum[k].schools++; }
+    const max = Math.max(1, ...Object.values(sum).map((v) => v.n));
+    const mineSido = st.mine && sidoOf(st.mine.region);
+    pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
+      const [x, y] = P(...SIDO_AT[k]), z = Math.round(26 + 30 * Math.sqrt(v.n / max));
+      return `<div class="pin sido${k === mineSido ? " me" : ""}" data-sido="${esc(k)}" data-tip="${esc(short(k))} · 선생님 ${v.n}명, 학교 ${v.schools}곳" style="transform:translate(${x}px,${y}px)">`
+        + `<div class="d" style="width:${z}px;height:${z}px">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
+    }).join("");
+    return;
+  }
+  // 시도: 학교 점. 인원은 점 크기로, 숫자는 3명 이상만
+  const list = st.schools.filter((s) => sidoOf(s.region) === st.sel);
   const pts = list.map((s) => P(s.lat, s.lng));
-  // 가까운 점은 작은 원으로 펼친다
-  const TH = zoomed ? 18 : 7, groups = [];
+  const TH = 14, groups = [];
   pts.forEach((p, i) => {
     let g = groups.find((g) => (g.x - p[0]) ** 2 + (g.y - p[1]) ** 2 < TH * TH);
     if (!g) groups.push(g = { x: p[0], y: p[1], m: [] });
@@ -99,15 +121,13 @@ function placePins() {
   });
   const off = pts.map(() => [0, 0]);
   for (const g of groups) if (g.m.length > 1) {
-    const r = (zoomed ? 12 : 5) + g.m.length * (zoomed ? 2.4 : 1.2);
+    const r = 9 + g.m.length * 2.2;
     g.m.forEach((i, k) => { const a = (2 * Math.PI * k) / g.m.length - Math.PI / 2; off[i] = [Math.cos(a) * r, Math.sin(a) * r]; });
   }
-  const mineKey = st.mine && `${st.mine.school}|${st.mine.region}`;
   pinsEl.innerHTML = list.map((s, i) => {
     const z = pinSize(s.n), x = pts[i][0] + off[i][0], y = pts[i][1] + off[i][1];
-    const label = zoomed ? `<span class="lb">${esc(s.name.replace(/학교$/, ""))}${s.n > 1 ? ` (${s.n})` : ""}</span>` : "";
-    return `<div class="pin ${s.kind === "중" ? "m" : "h"}${s.key === mineKey ? " me" : ""}" data-i="${st.schools.indexOf(s)}" style="transform:translate(${x}px,${y}px)">`
-      + `<div class="d" style="width:${z}px;height:${z}px">${s.n > 1 ? s.n : ""}</div>${label}</div>`;
+    return `<div class="pin ${s.kind === "중" ? "m" : "h"}${s.key === mineKey ? " me" : ""}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · ${s.n}명" style="transform:translate(${x}px,${y}px)">`
+      + `<div class="d" style="width:${z}px;height:${z}px">${s.n >= 3 ? s.n : ""}</div></div>`;
   }).join("");
 }
 function render() { draw(); placePins(); scaleLegend(); }
@@ -140,10 +160,18 @@ cv.addEventListener("mousemove", (e) => {
   } else tip.hidden = true;
 });
 cv.addEventListener("mouseleave", () => ($("#tip").hidden = true));
-pinsEl.addEventListener("mouseover", (e) => {
+// 점 말풍선: 마우스를 올리거나(데스크톱) 누르면(휴대폰) 보인다
+function pinTip(p) {
+  const tip = $("#tip"), r = box.getBoundingClientRect(), q = p.querySelector(".d").getBoundingClientRect();
+  tip.hidden = false; tip.textContent = p.dataset.tip;
+  tip.style.left = q.left + q.width / 2 - r.left + "px"; tip.style.top = q.top - r.top + 2 + "px";
+}
+pinsEl.addEventListener("mouseover", (e) => { const p = e.target.closest(".pin"); if (p) pinTip(p); });
+pinsEl.addEventListener("mouseout", (e) => { if (e.target.closest(".pin")) $("#tip").hidden = true; });
+pinsEl.addEventListener("click", (e) => {
   const p = e.target.closest(".pin"); if (!p) return;
-  const s = st.schools[p.dataset.i];
-  p.title = `${s.name} · ${s.region} · ${s.n}명`;
+  if (p.dataset.sido) { st.sel = p.dataset.sido; $("#sido").value = st.sel; setView(); kpis(); $("#tip").hidden = true; }
+  else pinTip(p);
 });
 $("#color").addEventListener("change", (e) => { st.color = e.target.value; render(); });
 $("#sido").addEventListener("change", (e) => { st.sel = e.target.value; setView(); kpis(); });
@@ -196,7 +224,7 @@ function stats() {
       const pct = hidden ? 0 : Math.round((r.newN / r.n) * 100);
       return `<tr><td>${esc(short(r.sido))}</td>`
         + `<td class="num"><span class="hbar" style="width:${Math.round((r.n / maxN) * 60)}px"></span>${r.n}</td>`
-        + (hidden ? `<td colspan="3" class="muted">${min}명보다 적어 표시하지 않습니다</td>`
+        + (hidden ? `<td colspan="3" class="muted">${min}명 미만이라 표시하지 않습니다.</td>`
           : `<td class="barcell"><span class="hbar new" style="width:${pct}px"></span>${r.newN}명 (${pct}%)</td><td class="num">${r.career}년차</td><td class="num">${r.tenure}년째</td>`)
         + `</tr>`;
     }).join("") + `</tbody>` + (rows.length ? "" : `<tbody><tr><td colspan="5" class="muted">아직 등록한 선생님이 없습니다.</td></tr></tbody>`);
@@ -331,7 +359,7 @@ function showMine() {
     $("#hire").value = m.hire; $("#move").value = m.move; calc();
   };
   $("#del").onclick = async () => {
-    if (!confirm("등록을 지울까요? 지도와 통계에서 빠집니다.")) return;
+    if (!confirm("등록을 지울까요? 지도와 통계에서 제외됩니다.")) return;
     const r = await post({ action: "delete", token: m.token, code: $("#code").value }).catch(() => ({ ok: false }));
     if (!r.ok) { $("#msg").className = "msg err"; $("#msg").textContent = r.error || "지우지 못했습니다."; return; }
     st.mine = null; localStorage.removeItem("member");

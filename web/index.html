@@ -17,8 +17,10 @@
 
 <main class="wrap">
   <div class="hero">
+    <span class="eyebrow">나이스 학사일정 · 전국 중·고등학교</span>
     <h1>학사일정 캘린더</h1>
     <p>지역과 학교를 고르면 중간고사, 기말고사, 방학 기간을 한눈에 볼 수 있습니다. 나이스 학사일정을 모아 정리한 값입니다.</p>
+    <div class="links"><a href="members.html">🗺️ 회원 학교 지도</a><a href="?o=ALL&v=nation">📊 시도별 비교</a><a href="https://github.com/informatic-hub/school-calendar/blob/main/corrections/README.md">✎ 일정 정정하기</a></div>
   </div>
 
   <section class="controls">
@@ -34,24 +36,25 @@
 
   <section class="kinds" id="kinds"></section>
 
-  <div class="tabs">
+  <div class="tabs-row"><div class="tabs">
     <button data-view="days" class="on">날짜별 보기</button>
     <button data-view="nation">시도별 비교</button>
     <button data-view="schools">학교별 보기</button>
+  </div>
     <span class="side" id="summary"></span>
   </div>
 
   <section id="days" class="view">
     <div id="peaks" class="peaks"></div>
     <div class="legend"><span>0%</span><i class="ramp"></i><span>100%</span>
-      <span class="side">칸의 색은 고른 학교 가운데 그날 해당 일정이 있는 학교의 비율입니다. 칸을 누르면 학교 목록이 나옵니다.</span></div>
+      <span class="side">칸의 색은 고른 학교 가운데 그날 해당 일정이 있는 학교의 비율입니다. 칸에 마우스를 올리면 학교 수가, 누르면 학교 목록이 표시됩니다.</span></div>
     <div id="grid" class="grid"></div>
     <div id="detail" class="detail" hidden></div>
   </section>
 
   <section id="nation" class="view" hidden>
     <div class="legend"><span>0%</span><i class="ramp"></i><span>100%</span>
-      <span class="side">한 칸은 한 주(월~금)입니다. 그 주에 일정이 하루라도 있는 학교의 비율을 시도마다 나타냅니다. 칸을 누르면 그 시도의 날짜별 보기로 갑니다.</span></div>
+      <span class="side">한 칸은 한 주(월~금)입니다. 그 주에 일정이 하루라도 있는 학교의 비율을 시도마다 나타냅니다. 칸을 누르면 그 시도의 날짜별 보기로 이동합니다.</span></div>
     <div id="ngrid" class="ngrid"></div>
   </section>
 
@@ -70,6 +73,10 @@
     <p class="side" id="generated"></p>
   </section>
 </main>
+<footer class="foot"><div class="wrap">
+  <span>함께 자라기 커뮤니티 허브 · 일반고 중심 전국 정보교사 수업·평가 커뮤니티</span>
+  <span>코드 MIT · 데이터 출처 나이스 교육정보 개방 포털, 공공데이터포털</span>
+</div></footer>
 <script src="config.js"></script>
 <script src="app.js"></script>
 </body>

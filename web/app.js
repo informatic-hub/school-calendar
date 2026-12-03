@@ -126,7 +126,7 @@ function eventsOf(idxSet) {
 
 function renderKinds() {
   const ks = Object.entries(state.index.kinds);
-  $("#kinds").innerHTML = ks.map(([k, v]) => `<button data-k="${k}" class="${state.kinds.has(k) ? "on" : ""}">${esc(v.label)}</button>`).join("");
+  $("#kinds").innerHTML = ks.map(([k, v]) => `<button data-k="${k}" data-g="${v.group}" class="${state.kinds.has(k) ? "on" : ""}">${esc(v.label)}</button>`).join("");
 }
 
 // 회원 학교(회원 학교 지도에 등록한 학교). 등록 서버가 연결되어 있을 때만 사용한다.
@@ -192,7 +192,7 @@ function renderDays(list, evs) {
       const r = n / total;
       const mine = n && [...byDay.get(k).keys()].some((i) => mineIdx.has(i));
       const cls = ["c", d.getDay() % 6 === 0 ? "we" : "", state.day === k ? "sel" : "", mine ? "mine" : "", r > 0.45 ? "hot" : ""].join(" ");
-      h += `<div class="${cls}" data-d="${k}" style="${ramp(r, onlyBreak)}" title="${mm + 1}월 ${dd}일(${WD[d.getDay()]}) ${n}곳 (${Math.round(r * 100)}%)">${n || ""}</div>`;
+      h += `<div class="${cls}" data-d="${k}" style="${ramp(r, onlyBreak)}" title="${mm + 1}월 ${dd}일(${WD[d.getDay()]}) ${n}곳 (${Math.round(r * 100)}%)"></div>`;
     }
   }
   const g = $("#grid");

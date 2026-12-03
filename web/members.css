@@ -17,7 +17,7 @@ border:2px solid #fff;box-shadow:0 2px 6px rgba(20,40,90,.28);color:#fff;font-we
 .pin.h .d{background:#2f6fde}.pin.m .d{background:#1f9d6b}
 .pin.me .d{outline:3px solid #e0a100;outline-offset:1px}
 .pin:hover{z-index:30}.pin:hover .d{transform:translate(-50%,-50%) scale(1.25)}
-.pin .lb{position:absolute;left:0;top:10px;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;
+.pin .lb-old{position:absolute;left:0;top:10px;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;
 background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--ink)}
 .tip{position:absolute;pointer-events:none;background:#1d2433;color:#fff;font-size:.82rem;padding:6px 10px;border-radius:8px;
 transform:translate(-50%,-130%);white-space:nowrap;z-index:40}
@@ -63,3 +63,8 @@ transform:translate(-50%,-130%);white-space:nowrap;z-index:40}
 .selects{display:flex;gap:10px}
 .scale{display:inline-flex;align-items:center;gap:6px;margin-left:14px}
 .scale i{display:inline-block;width:90px;height:10px;border-radius:5px}
+.pin.sido{cursor:pointer}
+.pin.sido .d{background:rgba(47,111,222,.88);font-size:13px;border-width:2.5px;box-shadow:0 4px 14px rgba(20,40,90,.3)}
+.pin.sido .sn{position:absolute;left:0;top:0;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--ink);
+text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
+.pin.d3 .d{font-size:10px}
