@@ -45,14 +45,18 @@ function codesOf(full) { return (SIDO.find((x) => x[0] === full) || [, , []])[2]
 function inSel(d) { return !st.sel || codesOf(st.sel).includes(d.c.slice(0, 2)); }
 
 // 인원 색: 기본은 초록 한 가지(많을수록 진하다). 학교급을 고르면 그 학교급의 색으로 바꾼다.
+// 여러 단계 색을 이어 붙인 척도다(회색으로 탁해지지 않게 반투명 대신 단색으로 칠한다).
 const TONE = {
-  "": { lo: [168, 214, 140], hi: [19, 92, 53], label: "" },
-  고: { lo: [176, 200, 245], hi: [38, 88, 190], label: "고등학교 " },
-  중: { lo: [250, 210, 158], hi: [200, 116, 28], label: "중학교 " },
+  "": { stops: [[240, 249, 226], [204, 236, 160], [140, 206, 96], [62, 168, 82], [24, 122, 72]], label: "" },
+  고: { stops: [[236, 244, 255], [190, 216, 252], [122, 170, 242], [62, 122, 222], [34, 82, 172]], label: "고등학교 " },
+  중: { stops: [[255, 245, 228], [253, 218, 166], [247, 176, 96], [228, 132, 44], [180, 92, 22]], label: "중학교 " },
 };
 const tone = () => TONE[st.kind] || TONE[""];
-const shade = (t) => { const c = tone(); return `rgb(${c.lo.map((v, i) => Math.round(v + (c.hi[i] - v) * Math.min(1, Math.max(0, t)))).join(",")})`; };
-const ink = (t) => (t > 0.28 ? "#fff" : "#17432e");
+const shade = (t) => {
+  const c = tone().stops, x = Math.min(1, Math.max(0, t)) * (c.length - 1), i = Math.min(c.length - 2, Math.floor(x)), f = x - i;
+  return `rgb(${c[i].map((v, k) => Math.round(v + (c[i + 1][k] - v) * f)).join(",")})`;
+};
+const ink = (t) => (t > 0.55 ? "#fff" : "#1d4a2c");
 const vis = () => st.schools.filter((s) => !st.kind || s.kind === st.kind);
 function count() { st.dist.forEach((d) => (d.n = 0)); for (const s of vis()) { const d = distOf(s.lat, s.lng); if (d) d.n += s.n; } }
 
@@ -74,11 +78,11 @@ function draw() {
     }
     let fill;
     if (!on) fill = "rgba(229,231,235,.55)";
-    else if (st.color === "n") fill = d.n ? `rgba(${tone().hi.join(",")},${(0.1 + 0.62 * Math.sqrt(d.n / max)).toFixed(3)})` : "#fff";
+    else if (st.color === "n") fill = d.n ? shade(0.12 + 0.68 * Math.sqrt(d.n / max)) : "#fff";
     else { const v = sidoVal(sidoOfDist(d)); fill = v == null ? "#f3f4f7" : `rgba(${COLOR[st.color].rgb},${(0.12 + 0.75 * v).toFixed(3)})`; }
     ctx.fillStyle = fill;
     ctx.fill(d.path, "evenodd");
-    ctx.lineWidth = on ? 0.8 : 0.5; ctx.strokeStyle = on ? "rgba(60,100,80,.42)" : "rgba(160,170,165,.35)";
+    ctx.lineWidth = on ? 0.8 : 0.5; ctx.strokeStyle = on ? "rgba(90,130,100,.35)" : "rgba(160,170,165,.35)";
     ctx.stroke(d.path);
   }
 }
@@ -99,7 +103,7 @@ function sidoVal(full) {
 }
 function scaleLegend() {
   const el = $("#scale");
-  if (st.color === "n") { el.innerHTML = `<span>${tone().label}적음</span><i style="background:linear-gradient(90deg,${shade(0)},${shade(1)})"></i><span>많음</span>`; return; }
+  if (st.color === "n") { el.innerHTML = `<span>${tone().label}적음</span><i style="background:linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(shade).join(",")})"></i><span>많음</span>`; return; }
   const c = COLOR[st.color], rows = sidoRows();
   if (!rows.length) { el.innerHTML = `<span class="muted">지역마다 3명 이상 모이면 색으로 표시합니다.</span>`; return; }
   const vs = rows.map(c.v), lo = rows[vs.indexOf(Math.min(...vs))], hi = rows[vs.indexOf(Math.max(...vs))];
@@ -127,7 +131,7 @@ function placePins() {
     pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
       const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 30 * t);
       return `<div class="pin sido${k === mineSido ? " me" : ""}" data-sido="${esc(k)}" data-tip="${esc(short(k))} · 선생님 ${v.n}명, 학교 ${v.schools}곳" style="transform:translate(${x}px,${y}px)">`
-        + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(0.25 + 0.75 * t)};color:${ink(0.25 + 0.75 * t)}">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
+        + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(0.4 + 0.6 * t)};color:${ink(0.4 + 0.6 * t)}">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
     }).join("");
     return;
   }
@@ -147,7 +151,7 @@ function placePins() {
     g.m.forEach((i, k) => { const a = (2 * Math.PI * k) / g.m.length - Math.PI / 2; off[i] = [Math.cos(a) * r, Math.sin(a) * r]; });
   }
   pinsEl.innerHTML = list.map((s, i) => {
-    const z = pinSize(s.n), t = 0.25 + 0.75 * Math.sqrt(s.n / smax), x = pts[i][0] + off[i][0], y = pts[i][1] + off[i][1];
+    const z = pinSize(s.n), t = 0.4 + 0.6 * Math.sqrt(s.n / smax), x = pts[i][0] + off[i][0], y = pts[i][1] + off[i][1];
     return `<div class="pin${s.key === mineKey ? " me" : ""}" data-name="${esc(s.name)}" data-region="${esc(s.region)}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · ${s.n}명 · 눌러서 학교 정보 보기" style="transform:translate(${x}px,${y}px)">`
       + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(t)};color:${ink(t)}">${s.n >= 3 ? s.n : ""}</div></div>`;
   }).join("");
