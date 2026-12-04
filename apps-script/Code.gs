@@ -77,6 +77,26 @@ function migrate_(all) {
   }
   props.setProperty('NUMBERING_V4', '1');
 }
+// 운영자 번호 바로잡기(한 번만): 운영자가 운영자 링크 없이 등록해 1번을 받은 경우를 0번으로 옮긴다.
+// 등록이 그 한 건뿐일 때만 바꾸고, 지역·학교급 순서와 마지막 번호도 되돌린다.
+function fixFounder_(sh, all) {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('FOUNDER_V1')) return;
+  const live = all.filter((r) => r[2]);
+  const at = all.findIndex((r) => noOf_(r) === 1);
+  if (live.length === 1 && at >= 0 && !all.some((r) => noOf_(r) === 0) && schoolKey_(all[at][2]) === '당곡고') {
+    const r = all[at];
+    r[1] = 0; r[11] = 0; r[12] = 0;
+    sh.getRange(at + 2, 1, 1, r.length).setValues([r]);
+    props.deleteProperty('LAST_NO');
+    [['SIDO_N:', r[14] || r[7]], ['KIND_N:', r[15] || r[4]]].forEach(([k, v]) => {
+      const n = Number(props.getProperty(k + v) || 0) - 1;
+      if (n > 0) props.setProperty(k + v, String(n)); else props.deleteProperty(k + v);
+    });
+    SpreadsheetApp.flush();
+  }
+  props.setProperty('FOUNDER_V1', '1');
+}
 // 지역·학교급 등록 순서. 탈퇴나 전근이 있어도 줄지 않는 누적 카운터다.
 function bump_(key) {
   const props = PropertiesService.getScriptProperties();
@@ -118,6 +138,7 @@ function doPost(e) {
     const sh = sheet_();
     const all = rows_(sh);
     migrate_(all);
+    fixFounder_(sh, all);
 
     // 내 번호 찾기: 모임 코드를 아는 회원은 서로 믿고 학교별 등록을 고를 수 있다.
     // 이름은 없으므로 임용연도·전입연도·등록일로 자기 등록을 알아본다.
