@@ -27,11 +27,14 @@ const COURSE = {
   middle: (s) => s.course === "중학교",
   all: () => true,
 };
-const ramp = (r, brk) => {
+// 일정 종류별 색(myschool.js의 KC). 칸 색은 그날 가장 많은 일정 종류, 진하기는 학교 비율.
+const KC = window.MySchool.KC;
+const ramp = (r, kind) => {
   if (!r) return "";
-  const a = 0.1 + 0.9 * Math.pow(r, 0.75);
-  return `background:rgba(${brk ? "234,88,12" : "21,128,61"},${a.toFixed(3)})`;
+  const a = 0.14 + 0.78 * Math.pow(r, 0.7);
+  return `background:rgba(${(KC[kind] || KC.midterm).rgb},${a.toFixed(3)})`;
 };
+const topKind = (counts) => Object.entries(counts).sort((a, b) => b[1] - a[1])[0]?.[0];
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const D = (s) => new Date(s + "T00:00:00");
@@ -58,6 +61,15 @@ async function load() {
   $("#course").value = state.course;
   if (p.get("v")) state.view = p.get("v");
   loadMembers();
+  // 회원 학교 지도에 등록한 학교가 있으면 그 시도를 먼저 열고 우리 학교로 표시한다.
+  const me = window.MySchool.member();
+  if (me) {
+    const info = await window.MySchool.render($("#myschool"), { year: state.year, member: me });
+    if (info) {
+      if (!p.get("o")) state.office = info.office;
+      if (!state.mine.has(info.code)) { state.mine.add(info.code); localStorage.setItem("myschools", JSON.stringify([...state.mine])); }
+    }
+  }
   $("#generated").textContent = `정리한 날 ${state.index.generated} · 데이터 구조 버전 ${state.index.schema_version}`;
   renderKinds();
   setView(state.view);
@@ -126,7 +138,17 @@ function eventsOf(idxSet) {
 
 function renderKinds() {
   const ks = Object.entries(state.index.kinds);
-  $("#kinds").innerHTML = ks.map(([k, v]) => `<button data-k="${k}" data-g="${v.group}" class="${state.kinds.has(k) ? "on" : ""}">${esc(v.label)}</button>`).join("");
+  $("#kinds").innerHTML = `<span class="t">일정</span>` + ks.map(([k, v]) => {
+    const c = KC[k] || KC.midterm;
+    return `<button data-k="${k}" class="${state.kinds.has(k) ? "on" : ""}" style="--k:rgb(${c.rgb});--p:${c.pastel};--ink:${c.ink}"><i></i>${esc(v.label)}</button>`;
+  }).join("");
+}
+
+// 범례: 고른 일정 종류의 색과 진하기 설명
+function renderLegend() {
+  const items = [...state.kinds].filter((k) => KC[k]).map((k) =>
+    `<span class="kl"><i style="background:linear-gradient(90deg,rgba(${KC[k].rgb},.16),rgba(${KC[k].rgb},.92))"></i>${esc(state.index.kinds[k].label)}</span>`).join("");
+  document.querySelectorAll(".klegend").forEach((el) => { el.innerHTML = items; });
 }
 
 // 회원 학교(회원 학교 지도에 등록한 학교). 등록 서버가 연결되어 있을 때만 사용한다.
@@ -177,7 +199,6 @@ function renderDays(list, evs) {
     }
   }
   const total = Math.max(1, list.length);
-  const onlyBreak = [...state.kinds].every((k) => state.index.kinds[k]?.group === "break");
   let h = `<div></div>` + Array.from({ length: 31 }, (_, i) => `<div class="hd">${i + 1}</div>`).join("");
   for (let m = 0; m < 12; m++) {
     const yy = m < 10 ? y : y + 1;
@@ -191,14 +212,16 @@ function renderDays(list, evs) {
       const n = byDay.get(k)?.size || 0;
       const r = n / total;
       const mine = n && [...byDay.get(k).keys()].some((i) => mineIdx.has(i));
-      const cls = ["c", d.getDay() % 6 === 0 ? "we" : "", state.day === k ? "sel" : "", mine ? "mine" : "", r > 0.45 ? "hot" : ""].join(" ");
-      h += `<div class="${cls}" data-d="${k}" style="${ramp(r, onlyBreak)}" title="${mm + 1}월 ${dd}일(${WD[d.getDay()]}) ${n}곳 (${Math.round(r * 100)}%)"></div>`;
+      let kind = null;
+      if (n) { const cnt = {}; for (const e of byDay.get(k).values()) cnt[e.kind] = (cnt[e.kind] || 0) + 1; kind = topKind(cnt); }
+      const cls = ["c", d.getDay() % 6 === 0 ? "we" : "", state.day === k ? "sel" : "", mine ? "mine" : ""].join(" ");
+      h += `<div class="${cls}" data-d="${k}" style="${ramp(r, kind)}" title="${mm + 1}월 ${dd}일(${WD[d.getDay()]}) ${n ? esc(state.index.kinds[kind]?.label || "") + " " : ""}${n}곳 (${Math.round(r * 100)}%)"></div>`;
     }
   }
   const g = $("#grid");
-  g.className = "grid" + (onlyBreak ? " brk" : "");
+  g.className = "grid";
   g.innerHTML = h;
-  $("#days").classList.toggle("brkmode", onlyBreak);
+  renderLegend();
   // 가장 많은 날(평일) 세 곳
   const top = [...byDay.entries()].filter(([k]) => D(k).getDay() % 6 !== 0)
     .map(([k, m]) => [k, m.size]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3);
@@ -225,7 +248,7 @@ async function renderNation() {
   const offices = Object.keys(state.index.years[state.year] || {}).sort();
   const cnt = {}, seen = {};
   for (const s of sch) cnt[s.office] = (cnt[s.office] || 0) + 1;
-  const onlyBreak = [...state.kinds].every((k) => state.index.kinds[k]?.group === "break");
+  const kcnt = {};
   for (const e of all.events) {
     if (!ok.has(e[0]) || !state.kinds.has(e[1])) continue;
     const o = all.schools[e[0]][7];
@@ -234,23 +257,29 @@ async function renderNation() {
       const w = Math.floor((d - start) / 604800000);
       const k = `${o}:${w}`;
       (seen[k] ||= new Set()).add(e[0]);
+      const kk = (kcnt[k] ||= {}); kk[e[1]] = (kk[e[1]] || 0) + 1;
     }
   }
   const cols = `86px repeat(${weeks.length},minmax(9px,1fr))`;
   // 월 표시는 그 주 금요일이 속한 달이 바뀌는 열에만 단다
   const fri = (w) => new Date(w.getFullYear(), w.getMonth(), w.getDate() + 4).getMonth();
   let h = `<div></div>` + weeks.map((w, i) => `<div class="mh">${i === 0 || fri(w) !== fri(weeks[i - 1]) ? `${fri(w) + 1}월` : ""}</div>`).join("");
+  const kindAt = (o, i) => {
+    if (o !== "ALL") return topKind(kcnt[`${o}:${i}`] || {});
+    const sum = {}; for (const x of offices) for (const [k, v] of Object.entries(kcnt[`${x}:${i}`] || {})) sum[k] = (sum[k] || 0) + v;
+    return topKind(sum);
+  };
   const row = (label, o, n, get) => `<div class="o">${label}<small>${n}</small></div>` + weeks.map((w, i) => {
     if (!n) return `<div class="w na"></div>`;
     const v = get(i), r = v / n;
-    return `<div class="w" data-o="${o}" data-w="${iso(w)}" style="${ramp(r, onlyBreak)}" title="${esc(label)} ${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${v}곳 (${Math.round(r * 100)}%)"></div>`;
+    return `<div class="w" data-o="${o}" data-w="${iso(w)}" style="${ramp(r, kindAt(o, i))}" title="${esc(label)} ${w.getMonth() + 1}월 ${w.getDate()}일 주 · ${v}곳 (${Math.round(r * 100)}%)"></div>`;
   }).join("");
   const tot = sch.length;
   h += `<div class="tot" style="display:contents">` + row("전국", "ALL", tot, (i) => offices.reduce((a, o) => a + (seen[`${o}:${i}`]?.size || 0), 0)) + `</div>`;
   for (const o of offices) h += row(esc(state.index.offices[o] || o), o, cnt[o] || 0, (i) => seen[`${o}:${i}`]?.size || 0);
   box.style.gridTemplateColumns = cols;
   box.innerHTML = h;
-  $("#nation").classList.toggle("brkmode", onlyBreak);
+  renderLegend();
 }
 
 function renderDetail(list, byDay) {
@@ -301,7 +330,7 @@ function renderTable(list) {
 }
 
 // 이벤트
-$("#year").onchange = (e) => { state.year = e.target.value; changeYear(); };
+$("#year").onchange = (e) => { state.year = e.target.value; changeYear(); window.MySchool.render($("#myschool"), { year: state.year }); };
 $("#office").onchange = (e) => { state.office = e.target.value; state.sigungu = ""; changeOffice(); };
 $("#sigungu").onchange = (e) => { state.sigungu = e.target.value; state.day = null; render(); };
 $("#course").onchange = (e) => { state.course = e.target.value; state.day = null; render(); };

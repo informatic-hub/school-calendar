@@ -58,8 +58,8 @@ function draw() {
       path.sc = st.view.sc; path.g = st.view.g; d.path = path;
     }
     let fill;
-    if (!on) fill = "rgba(225,230,240,.55)";
-    else if (st.color === "n") fill = d.n ? `rgba(22,163,74,${(0.16 + 0.62 * Math.sqrt(d.n / max)).toFixed(3)})` : "#fff";
+    if (!on) fill = "rgba(229,231,235,.55)";
+    else if (st.color === "n") fill = d.n ? `rgba(92,140,230,${(0.14 + 0.62 * Math.sqrt(d.n / max)).toFixed(3)})` : "#fff";
     else { const v = sidoVal(sidoOfDist(d)); fill = v == null ? "#f3f4f7" : `rgba(${COLOR[st.color].rgb},${(0.12 + 0.75 * v).toFixed(3)})`; }
     ctx.fillStyle = fill;
     ctx.fill(d.path, "evenodd");
@@ -70,10 +70,10 @@ function draw() {
 
 // 지도 색: 시도 단위 값(3명 미만 시도는 비움)을 0~1로 맞춘다
 const COLOR = {
-  new: { rgb: "234,88,12", label: "신규 비율", fmt: (r) => `${Math.round((r.newN / r.n) * 100)}%`, v: (r) => r.newN / r.n },
-  low: { rgb: "217,119,6", label: "저경력 비율", fmt: (r) => `${Math.round((r.lowN / r.n) * 100)}%`, v: (r) => r.lowN / r.n },
-  career: { rgb: "124,77,201", label: "평균 교직 연차", fmt: (r) => `${r.career}년차`, v: (r) => r.career },
-  tenure: { rgb: "13,148,136", label: "이 학교 평균 근무", fmt: (r) => `${r.tenure}년째`, v: (r) => r.tenure },
+  new: { rgb: "234,124,150", label: "신규 비율", fmt: (r) => `${Math.round((r.newN / r.n) * 100)}%`, v: (r) => r.newN / r.n },
+  low: { rgb: "238,172,92", label: "저경력 비율", fmt: (r) => `${Math.round((r.lowN / r.n) * 100)}%`, v: (r) => r.lowN / r.n },
+  career: { rgb: "150,124,230", label: "평균 교직 연차", fmt: (r) => `${r.career}년차`, v: (r) => r.career },
+  tenure: { rgb: "64,188,168", label: "이 학교 평균 근무", fmt: (r) => `${r.tenure}년째`, v: (r) => r.tenure },
 };
 function sidoRows() { return (st.data?.sido || []).filter((r) => r.career != null); }
 function sidoVal(full) {
@@ -84,7 +84,7 @@ function sidoVal(full) {
 }
 function scaleLegend() {
   const el = $("#scale");
-  if (st.color === "n") { el.innerHTML = `<span>적음</span><i style="background:linear-gradient(90deg,rgba(22,163,74,.16),rgba(22,163,74,.78))"></i><span>많음</span>`; return; }
+  if (st.color === "n") { el.innerHTML = `<span>적음</span><i style="background:linear-gradient(90deg,rgba(92,140,230,.14),rgba(92,140,230,.8))"></i><span>많음</span>`; return; }
   const c = COLOR[st.color], rows = sidoRows();
   if (!rows.length) { el.innerHTML = `<span class="muted">지역마다 3명 이상 모이면 색으로 표시합니다.</span>`; return; }
   const vs = rows.map(c.v), lo = rows[vs.indexOf(Math.min(...vs))], hi = rows[vs.indexOf(Math.max(...vs))];
@@ -357,13 +357,15 @@ $("#form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!calc()) return say("err", "학교, 임용연도, 전입연도를 모두 골라 주세요.");
   const s = st.pick;
-  const rec = { token: st.mine?.token || token(), school: s[0], region: s[1], kind: s[4], lat: s[2], lng: s[3], hire: +$("#hire").value, move: +$("#move").value };
+  if (!st.mine && !sessionStorage.getItem("pendingToken")) sessionStorage.setItem("pendingToken", token());
+  const rec = { token: st.mine?.token || sessionStorage.getItem("pendingToken"), school: s[0], region: s[1], kind: s[4], lat: s[2], lng: s[3], hire: +$("#hire").value, move: +$("#move").value };
   if (st.mode === "move" && st.mine && rec.school === st.mine.school && rec.region === st.mine.region) return say("err", "지금 등록된 학교와 같습니다. 새 학교를 골라 주세요.");
   $("#submit").disabled = true; say("", "저장하는 중입니다.");
   try {
     const r = await post({ action: st.mode === "move" ? "move" : "save", ...rec });
     const wasNew = !st.mine;
-    st.mine = rec; localStorage.setItem("member", JSON.stringify(rec));
+    st.mine = rec; localStorage.setItem("member", JSON.stringify(rec)); sessionStorage.removeItem("pendingToken");
+    window.MySchool.render($("#myschool"), { link: true });
     say("ok", r.demo ? "예시 화면이라 서버에는 저장되지 않았습니다. 지도에는 표시해 두었습니다."
       : st.mode === "move" ? "새 학교로 옮겼습니다. 이전 학교 기록은 운영자 시트에만 남습니다." : wasNew ? "등록했습니다. 감사합니다." : "고친 내용을 저장했습니다.");
     setMode("view"); await refresh();
@@ -396,6 +398,7 @@ async function findMine(s) {
       localStorage.setItem("member", JSON.stringify(st.mine));
       $("#found").innerHTML = ""; $("#fq").value = "";
       say("ok", "내 등록을 불러왔습니다. 고치거나 학교를 옮길 수 있습니다."); setMode("view");
+      window.MySchool.render($("#myschool"), { link: true });
     };
   } catch (err) { say("err", err.message); }
 }
@@ -412,7 +415,7 @@ function showMine() {
     if (!confirm("등록을 지울까요? 지도와 통계에서 제외됩니다.")) return;
     try {
       await post({ action: "delete", token: m.token });
-      st.mine = null; localStorage.removeItem("member");
+      st.mine = null; localStorage.removeItem("member"); $("#myschool").hidden = true;
       say("ok", "등록을 지웠습니다."); setMode("new"); refresh();
     } catch (err) { say("err", err.message); }
   };
@@ -421,6 +424,7 @@ function showMine() {
 // ---------- 시작 ----------
 (async function init() {
   $("#demo").hidden = !DEMO;
+  window.MySchool.render($("#myschool"), { link: true });
   years("#hire", 1975); years("#move", 1975);
   // 단체방 안내 링크(members.html#code=모임코드)로 들어오면 코드를 자동으로 채운다.
   // 해시(#)는 서버로 전송되지 않는다. 읽은 뒤 주소창에서 지워 화면 캡처나 링크 재공유로 퍼지지 않게 한다.

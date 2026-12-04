@@ -23,6 +23,8 @@
     <div class="links"><a href="members.html">🗺️ 회원 학교 지도</a><a href="?o=ALL&v=nation">📊 시도별 비교</a><a href="https://github.com/informatic-hub/school-calendar/blob/main/corrections/README.md">✎ 일정 정정하기</a></div>
   </div>
 
+  <section id="myschool" class="myschool" hidden></section>
+
   <section class="controls">
     <label>학년도 <select id="year"></select></label>
     <label>시도 <select id="office"></select></label>
@@ -46,14 +48,14 @@
 
   <section id="days" class="view">
     <div id="peaks" class="peaks"></div>
-    <div class="legend"><span>0%</span><i class="ramp"></i><span>100%</span>
-      <span class="side">칸의 색은 고른 학교 가운데 그날 해당 일정이 있는 학교의 비율입니다. 칸에 마우스를 올리면 학교 수가, 누르면 학교 목록이 표시됩니다.</span></div>
+    <div class="legend"><span class="klegend"></span>
+      <span class="side">칸의 색은 그날 가장 많은 학교에 있는 일정이고, 진할수록 그 일정이 있는 학교의 비율이 높습니다. 칸에 마우스를 올리면 학교 수가, 누르면 학교 목록이 표시됩니다. 노란 밑줄은 우리 학교입니다.</span></div>
     <div id="grid" class="grid"></div>
     <div id="detail" class="detail" hidden></div>
   </section>
 
   <section id="nation" class="view" hidden>
-    <div class="legend"><span>0%</span><i class="ramp"></i><span>100%</span>
+    <div class="legend"><span class="klegend"></span>
       <span class="side">한 칸은 한 주(월~금)입니다. 그 주에 일정이 하루라도 있는 학교의 비율을 시도마다 나타냅니다. 칸을 누르면 그 시도의 날짜별 보기로 이동합니다.</span></div>
     <div id="ngrid" class="ngrid"></div>
   </section>
@@ -78,6 +80,7 @@
   <span>코드 MIT · 데이터 출처 나이스 교육정보 개방 포털, 공공데이터포털</span>
 </div></footer>
 <script src="config.js"></script>
+<script src="myschool.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
