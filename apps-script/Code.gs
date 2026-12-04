@@ -132,7 +132,6 @@ function doPost(e) {
   if (hits >= RATE_PER_MIN) return out_({ ok: false, error: '요청이 몰렸습니다. 잠시 뒤에 다시 시도해 주세요.' });
   cache.put(key, String(hits + 1), 120);
 
-  let kick = false;
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) return out_({ ok: false, error: '등록 요청이 몰렸습니다. 잠시 뒤에 다시 시도해 주세요.' });
   try {
@@ -214,46 +213,12 @@ function doPost(e) {
       if (n > 0) PropertiesService.getScriptProperties().setProperty('LAST_NO', String(n));
     }
     SpreadsheetApp.flush();
-    // 새로 등록했거나 학교를 옮겼으면 GitHub에 새 학교 교육과정 받기를 요청한다(국내 학교만).
-    kick = (at < 0 || d.action === 'move') && !abroad;
     return out_({ ok: true, updated: at >= 0, record: record_(row), total: all.length + (at >= 0 ? 0 : 1) });
   } catch (err) {
     return out_({ ok: false, error: '저장하지 못했습니다.' });
   } finally {
     lock.releaseLock();
-    if (kick) kickGithub_();
   }
-}
-
-/* GitHub 교육과정 받기 요청 ------------------------------------------------------
- * 등록이 생기면 school-calendar 저장소의 자동 작업(calendar.yml)을 '새 학교만 받기'로 실행한다.
- * GitHub 예약 실행은 늦어지거나 빠질 수 있어서, 등록 순간에 직접 부른다.
- * 스크립트 속성 GITHUB_TOKEN: 세분화된 개인 액세스 토큰(저장소 informatic-hub/school-calendar만, Actions 읽기·쓰기).
- * 토큰이 없거나 요청이 실패해도 등록은 그대로 성공한다. 매일 새벽 전체 업데이트가 뒤를 받친다.
- */
-const GH_DISPATCH = 'https://api.github.com/repos/informatic-hub/school-calendar/actions/workflows/calendar.yml/dispatches';
-function kickGithub_() {
-  try {
-    const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-    if (!token) return 0;
-    const r = UrlFetchApp.fetch(GH_DISPATCH, {
-      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
-      payload: JSON.stringify({ ref: 'main', inputs: { quick: 'true', only_profiles: 'true' } }),
-    });
-    return r.getResponseCode();
-  } catch (err) {
-    return -1;
-  }
-}
-
-// 편집기에서 한 번 실행한다: 외부 요청 권한을 승인하고, GitHub 요청이 되는지 시험한다.
-// 결과 204면 성공(GitHub Actions에 실행이 하나 생긴다). 401·403·404면 토큰이나 권한을 다시 확인한다.
-function checkGithub() {
-  const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
-  if (!token) { Logger.log('스크립트 속성에 GITHUB_TOKEN이 없습니다.'); return; }
-  const code = kickGithub_();
-  Logger.log(code === 204 ? '성공: GitHub에 새 학교 받기를 요청했습니다(204).' : 'GitHub 응답 ' + code + ': 토큰의 저장소와 Actions 권한을 확인해 주세요.');
 }
 
 // 공개 집계 (GET)

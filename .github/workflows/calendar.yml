@@ -7,7 +7,6 @@ on:
   schedule:
     - cron: "0 20 * * 0"   # 매주 월요일 05:00 KST: 전국 학사일정
     - cron: "30 18 * * *"   # 매일 03:30 KST: 회원 학교 정보(학급 수, 편성 과목) 전체 다시 받기
-    - cron: "*/10 * * * *"  # 10분마다: 새로 등록한 학교만 받기(QUICK_UNTIL까지만, 그 뒤에는 바로 끝난다)
   workflow_dispatch:
     inputs:
       years:
@@ -29,7 +28,7 @@ on:
         default: false
 
 env:
-  QUICK_UNTIL: "2026-12-11"   # 등록 첫 주. 이날(KST)까지만 10분마다 새 학교를 받는다
+  QUICK_UNTIL: "2026-12-11"   # 등록 첫 주. 이날(KST)까지만 quick-loop.yml이 5분마다 새 학교를 받는다
 
 concurrency:
   group: calendar
@@ -98,14 +97,14 @@ jobs:
       contents: write
     env:
       NEIS_API_KEY: ${{ secrets.NEIS_API_KEY }}
-      QUICK: ${{ github.event.schedule == '*/10 * * * *' || inputs.quick == true }}
+      QUICK: ${{ inputs.quick == true }}
     outputs:
       changed: ${{ steps.save.outputs.changed }}
     steps:
       - name: 첫 주가 지났는지 확인
         id: gate
         run: |
-          if [ "$QUICK" = "true" ] && [ "$(TZ=Asia/Seoul date +%F)" \> "$QUICK_UNTIL" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "등록 첫 주가 지나 10분 실행은 건너뜁니다."; fi
+          if [ "$QUICK" = "true" ] && [ "$(TZ=Asia/Seoul date +%F)" \> "$QUICK_UNTIL" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "등록 첫 주가 지나 새 학교 바로 받기는 건너뜁니다."; fi
       - uses: actions/checkout@v4
         if: steps.gate.outputs.skip != 'true'
         with:
@@ -130,8 +129,8 @@ jobs:
 
   deploy:
     needs: [update, profiles]
-    # 매일·10분 실행은 학교 정보가 바뀌었을 때만 배포한다
-    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped') && (needs.profiles.result == 'success' || needs.profiles.result == 'skipped') && (github.event_name != 'schedule' || github.event.schedule == '0 20 * * 0' || needs.profiles.outputs.changed == 'true')
+    # 매일 실행과 새 학교 바로 받기(quick)는 학교 정보가 바뀌었을 때만 배포한다
+    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped') && (needs.profiles.result == 'success' || needs.profiles.result == 'skipped') && ((github.event_name != 'schedule' && inputs.quick != true) || github.event.schedule == '0 20 * * 0' || needs.profiles.outputs.changed == 'true')
     runs-on: ubuntu-latest
     permissions:
       pages: write
