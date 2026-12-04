@@ -198,3 +198,64 @@ main.wrap{position:relative;z-index:0}
   .top nav a{padding:6px 7px;font-size:.86rem;white-space:nowrap}.top b a{font-size:.9rem;white-space:nowrap}
 }
 @media (max-width:560px){.top b a{font-size:0;gap:0}.top nav a{padding:6px 8px}}
+
+/* 회원 학교 목록 (캘린더) */
+.mstrip{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-sm);padding:14px 16px;margin:0 0 14px}
+.mst-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.mst-head b{font-size:.98rem}
+.mst-head span{font-size:.84rem;color:var(--sub)}
+.mst-list{display:flex;flex-wrap:wrap;gap:8px}
+.mst-list button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 12px 5px 10px;cursor:pointer;
+  font-size:.88rem;color:var(--ink);transition:all .15s}
+.mst-list button::before{content:"";width:8px;height:8px;border-radius:50%;background:rgb(92,140,230)}
+.mst-list button.m::before{background:rgb(238,172,92)}
+.mst-list button:hover{border-color:#93c5fd;background:var(--accent-p);transform:translateY(-1px);box-shadow:var(--sh-md)}
+.mst-list small{color:var(--sub);font-size:.76rem}
+.mst-list em{font-style:normal;font-size:.72rem;font-weight:700;background:var(--accent-p);color:var(--accent-2);border-radius:999px;padding:0 7px}
+.memlink{cursor:pointer;font-weight:600}
+.mem{font-size:.68rem;font-weight:700;color:var(--accent-2);background:var(--accent-p);border-radius:999px;padding:1px 6px;vertical-align:1px}
+
+/* 학교 정보 창 (school.js) */
+body.sc-lock{overflow:hidden}
+.sc-wrap{position:fixed;inset:0;z-index:100;display:flex;justify-content:center;align-items:flex-start;padding:4vh 16px;overflow:auto}
+.sc-dim{position:fixed;inset:0;background:rgba(17,24,39,.38);backdrop-filter:blur(3px)}
+.sc-panel{position:relative;width:min(1040px,100%);background:var(--bg);border-radius:22px;box-shadow:0 30px 80px -20px rgba(30,30,80,.45);padding:28px 30px 22px;
+  animation:scIn .22s cubic-bezier(.2,.8,.2,1)}
+@keyframes scIn{from{opacity:0;transform:translateY(12px) scale(.985)}}
+.sc-x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:.95rem;color:var(--sub)}
+.sc-x:hover{color:var(--ink);box-shadow:var(--sh-md)}
+.sc-head h2{margin:8px 0 6px;font-size:1.9rem;letter-spacing:-.035em;font-weight:800}
+.sc-eyebrow{display:inline-block;font-size:.76rem;font-weight:700;color:var(--accent-2);background:var(--accent-p);border-radius:999px;padding:3px 11px}
+.sc-tags{display:flex;gap:6px;flex-wrap:wrap}
+.sc-tags span{font-size:.8rem;font-weight:600;background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:#374151}
+.sc-addr{margin:8px 0 0;color:var(--sub);font-size:.9rem}
+.sc-panel h3{font-size:1.02rem;margin:24px 0 10px;letter-spacing:-.01em}
+.sc-muted,.sc-src{color:var(--sub);font-size:.84rem;margin:6px 0 10px}
+.sc-src{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:.78rem}
+.sc-wait{background:var(--accent-p);border:1px solid #bfdbfe;border-radius:var(--r-md);padding:12px 14px;font-size:.92rem;margin:18px 0}
+.sc-classes{display:flex;gap:22px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 20px}
+.sc-big{display:flex;align-items:baseline;gap:4px}
+.sc-big b{font-size:2.6rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.sc-big span{color:var(--sub);font-weight:600}
+.sc-gbars{flex:1;display:grid;gap:7px}
+.sc-gbars div{display:grid;grid-template-columns:44px 1fr 30px;align-items:center;gap:10px;font-size:.88rem}
+.sc-gbars span{color:var(--sub);font-weight:600}
+.sc-gbars i{height:12px;background:var(--line2);border-radius:6px;overflow:hidden}
+.sc-gbars em{display:block;height:100%;border-radius:6px;opacity:.85}
+.sc-gbars b{text-align:right;font-variant-numeric:tabular-nums}
+.sc-sched .myschool,.sc-sched.myschool{margin:0}
+.sc-tabs{display:inline-flex;background:var(--soft);border-radius:var(--r-md);padding:4px;gap:2px;margin-bottom:6px}
+.sc-tabs button{border:0;background:transparent;border-radius:9px;padding:5px 16px;cursor:pointer;color:var(--sub);font-size:.88rem}
+.sc-tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.sc-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.sc-grade{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 14px 10px;border-top:4px solid rgb(var(--g))}
+.sc-grade h4{margin:0 0 10px;font-size:1rem}
+.sc-grade h4 small{font-weight:500;color:var(--sub);font-size:.8rem;margin-left:4px}
+.sc-grade ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.sc-grade li{display:grid;grid-template-columns:minmax(0,1fr) 70px 30px;align-items:center;gap:8px;font-size:.86rem}
+.sc-grade li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sc-grade li i{height:8px;background:var(--line2);border-radius:4px;overflow:hidden}
+.sc-grade li em{display:block;height:100%;background:rgba(var(--g),.75);border-radius:4px}
+.sc-grade li b{text-align:right;font-variant-numeric:tabular-nums;font-size:.84rem}
+.sc-grade li small{grid-column:1/-1;margin-top:-4px;font-size:.72rem;color:var(--faint)}
+@media (max-width:720px){.sc-panel{padding:22px 16px 16px}.sc-head h2{font-size:1.5rem}.sc-classes{flex-direction:column;align-items:stretch}}

@@ -132,7 +132,7 @@ function placePins() {
   }
   pinsEl.innerHTML = list.map((s, i) => {
     const z = pinSize(s.n), x = pts[i][0] + off[i][0], y = pts[i][1] + off[i][1];
-    return `<div class="pin ${s.kind === "중" ? "m" : "h"}${s.key === mineKey ? " me" : ""}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · ${s.n}명" style="transform:translate(${x}px,${y}px)">`
+    return `<div class="pin ${s.kind === "중" ? "m" : "h"}${s.key === mineKey ? " me" : ""}" data-name="${esc(s.name)}" data-region="${esc(s.region)}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · ${s.n}명 · 눌러서 학교 정보 보기" style="transform:translate(${x}px,${y}px)">`
       + `<div class="d" style="width:${z}px;height:${z}px">${s.n >= 3 ? s.n : ""}</div></div>`;
   }).join("");
 }
@@ -177,7 +177,7 @@ pinsEl.addEventListener("mouseout", (e) => { if (e.target.closest(".pin")) $("#t
 pinsEl.addEventListener("click", (e) => {
   const p = e.target.closest(".pin"); if (!p) return;
   if (p.dataset.sido) { st.sel = p.dataset.sido; $("#sido").value = st.sel; setView(); kpis(); $("#tip").hidden = true; }
-  else pinTip(p);
+  else { $("#tip").hidden = true; window.SchoolCard.open({ name: p.dataset.name, region: p.dataset.region }); }
 });
 $("#color").addEventListener("change", (e) => { st.color = e.target.value; render(); });
 $("#sido").addEventListener("change", (e) => { st.sel = e.target.value; setView(); kpis(); });

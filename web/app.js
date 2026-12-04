@@ -161,8 +161,16 @@ async function loadMembers() {
       const sido = region.split(" ")[0];
       return [`${name}|${SIDO_ALIAS[sido] || sido}`, n];
     }));
-    $("#memberWrap").hidden = false;
-    $("#memberWrap").title = `등록한 학교 ${d.schools.length}곳`;
+    // 회원 학교 목록: 누르면 학급 수와 교육과정 편성을 보여 준다(school.js)
+    const list = [...d.schools].sort((a, b) => b[5] - a[5] || a[0].localeCompare(b[0], "ko"));
+    const strip = $("#memberStrip");
+    strip.hidden = false;
+    strip.innerHTML = `<div class="mst-head"><b>함께하는 회원 학교 ${list.length}곳</b><span>학교를 누르면 학년별 학급 수와 교육과정 편성을 볼 수 있습니다.</span></div>`
+      + `<div class="mst-list">` + list.map(([name, region, kind, , , n], i) =>
+        `<button type="button" data-i="${i}" class="${kind === "중" ? "m" : "h"}"><b>${esc(name.replace(/등학교$/, "").replace(/학교$/, ""))}</b><small>${esc(region.split(" ").slice(1).join(" "))}</small>${n > 1 ? `<em>${n}</em>` : ""}</button>`).join("") + `</div>`;
+    strip.onclick = (e) => { const b = e.target.closest("button"); if (b) { const s = list[b.dataset.i]; window.SchoolCard.open({ name: s[0], region: s[1] }); } };
+    state.memberRegion = new Map(d.schools.map(([name, region]) => { const s = region.split(" ")[0]; return [`${name}|${SIDO_ALIAS[s] || s}`, region]; }));
+    if (state.data) render();
   } catch (e) { /* 회원 집계를 못 받아도 일정은 그대로 본다 */ }
 }
 function isMember(s) { return !!state.members?.has(`${s.name}|${OFFICE_SIDO[s.office]}`); }
@@ -319,7 +327,8 @@ function renderTable(list) {
   let h = `<thead><tr><th>학교</th><th>시군구</th>` + cols.map((c, i) => `<th data-sort="${i}" class="${state.sort === i ? "sorted" : ""}">${esc(c.label)}</th>`).join("") + `</tr></thead><tbody>`;
   for (const s of rows) {
     const mine = state.mine.has(s.code);
-    h += `<tr class="${mine ? "mine" : ""}"><td class="name"><button class="star ${mine ? "on" : ""}" data-code="${s.code}" title="우리 학교로 저장">${mine ? "★" : "☆"}</button>${esc(s.name)} <span class="g">${esc(s.type)}</span></td><td>${esc(s.sigungu)}</td>`;
+    const mem = isMember(s);
+    h += `<tr class="${mine ? "mine" : ""}"><td class="name"><button class="star ${mine ? "on" : ""}" data-code="${s.code}" title="우리 학교로 저장">${mine ? "★" : "☆"}</button>${mem ? `<a class="memlink" data-open="${s.code}" data-name="${esc(s.name)}">${esc(s.name)}</a> <span class="mem">회원</span>` : esc(s.name)} <span class="g">${esc(s.type)}</span></td><td>${esc(s.sigungu)}</td>`;
     cols.forEach((c, i) => {
       const es = (cell.get(`${s.i}:${i}`) || []).sort((a, b) => (a.start < b.start ? -1 : 1));
       h += `<td>` + (es.map((e) => `${md(e.start)}~${md(e.end)}${e.grades && gradesText(e.grades, s.course) ? ` <span class="g">${gradesText(e.grades, s.course)}</span>` : ""}${e.fixed ? ' <span class="fix" title="교사가 정정한 일정">✎</span>' : ""}`).join("<br>") || `<span class="g">-</span>`) + `</td>`;
@@ -334,7 +343,6 @@ $("#year").onchange = (e) => { state.year = e.target.value; changeYear(); window
 $("#office").onchange = (e) => { state.office = e.target.value; state.sigungu = ""; changeOffice(); };
 $("#sigungu").onchange = (e) => { state.sigungu = e.target.value; state.day = null; render(); };
 $("#course").onchange = (e) => { state.course = e.target.value; state.day = null; render(); };
-$("#members").onchange = (e) => { state.onlyMembers = e.target.checked; state.day = null; render(); };
 $("#peaks").onclick = (e) => { const p = e.target.closest(".pk"); if (p) { state.day = p.dataset.d; render(); } };
 $("#ngrid").onclick = async (e) => {
   const c = e.target.closest(".w"); if (!c || !c.dataset.o) return;
@@ -361,6 +369,10 @@ $("#grid").onclick = (e) => {
   state.day = state.day === d ? null : d; render();
 };
 $("#table").onclick = (e) => {
+  if (e.target.dataset.open) {
+    const name = e.target.dataset.name;
+    return window.SchoolCard.open({ code: e.target.dataset.open, name, region: state.memberRegion?.get(`${name}|${OFFICE_SIDO[state.office] || ""}`) || "" });
+  }
   const code = e.target.dataset.code;
   if (code) {
     state.mine.has(code) ? state.mine.delete(code) : state.mine.add(code);

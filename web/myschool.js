@@ -39,10 +39,11 @@
     const idx = await json("data/index.json");
     const y = String(year || curYear());
     const sg = String(m.region || "").split(" ").slice(1).join(" ");
-    for (const o of officesOf(m)) {
+    for (const o of m.office ? [m.office] : officesOf(m)) {
       if (!idx.years[y]?.[o]) continue;
       const d = await json(`data/${y}/${o}.json`);
-      let i = d.schools.findIndex((s) => s[1] === m.school && (!sg || s[5] === sg));
+      let i = m.code ? d.schools.findIndex((s) => s[0] === m.code) : -1;
+      if (i < 0) i = d.schools.findIndex((s) => s[1] === m.school && (!sg || s[5] === sg));
       if (i < 0) i = d.schools.findIndex((s) => s[1] === m.school);
       if (i < 0) continue;
       const s = d.schools[i];
@@ -109,7 +110,8 @@
 
   // el에 우리 학교 일정 카드를 그린다. opts.link: 캘린더 링크를 붙일지
   async function render(el, opts = {}) {
-    const m = opts.member || member();
+    let m = opts.member || member();
+    if (m && opts.code) m = { ...m, code: opts.code, office: opts.office };
     if (!el) return null;
     if (!m) { el.hidden = true; return null; }
     el.hidden = false;

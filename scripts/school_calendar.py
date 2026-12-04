@@ -477,6 +477,144 @@ def cmd_check(a) -> int:
     return 1 if errs else 0
 
 
+# ---------------- profiles ----------------
+# 회원 학교 정보: 나이스 학교기본정보, 학급정보, 시간표에서 학년별 학급 수와 편성 과목(주당 시간)을 만든다.
+PROFILES = DATA / "profiles"
+
+
+def member_schools() -> list[tuple[str, str]]:
+    """회원 학교 지도 등록 서버(web/config.js의 REGISTER_API)에서 학교 이름과 지역을 받는다."""
+    m = re.search(r'REGISTER_API\s*=\s*"([^"]+)"', (ROOT / "web" / "config.js").read_text(encoding="utf-8"))
+    if not m:
+        return []
+    with urllib.request.urlopen(m.group(1), timeout=60) as r:
+        d = json.load(r)
+    return [(s[0], s[1]) for s in d.get("schools", [])]
+
+
+def school_lookup(year: int) -> dict:
+    """(학교 이름, 시군구) → 학교 행. 학년도 폴더의 schools CSV를 모두 읽는다."""
+    out = {}
+    for p in sorted((DATA / str(year) / "schools").glob("*.csv")):
+        for r in read_csv(p):
+            out[(r["name"], r["sigungu"])] = r
+            out.setdefault((r["name"], ""), r)
+    return out
+
+
+def week_dates(monday: dt.date) -> tuple[str, str]:
+    return monday.strftime("%Y%m%d"), (monday + dt.timedelta(days=4)).strftime("%Y%m%d")
+
+
+def next_monday(d0: dt.date) -> dt.date:
+    return d0 + dt.timedelta(days=(7 - d0.weekday()) % 7)
+
+
+def timetable_week(endpoint: str, office: str, code: str, year: int, sem: int, monday: dt.date) -> list[dict]:
+    a, b = week_dates(monday)
+    return neis_all(endpoint, {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": code, "AY": year, "SEM": sem,
+                               "TI_FROM_YMD": a, "TI_TO_YMD": b})
+
+
+def curriculum_of(rows: list[dict]) -> dict:
+    """시간표 한 주 → 학년별 [과목, 반 평균 주당 시간, 그 과목이 있는 반 수, 반 수]."""
+    by = {}
+    for r in rows:
+        subj = re.sub(r"\s+", " ", str(r.get("ITRT_CNTNT") or "")).strip().lstrip("-").strip()
+        g, c = str(r.get("GRADE") or ""), str(r.get("CLASS_NM") or "")
+        if not subj or not g or not c:
+            continue
+        x = by.setdefault(g, {"classes": set(), "subj": {}})
+        x["classes"].add(c)
+        s = x["subj"].setdefault(subj, {"n": 0, "cls": set()})
+        s["n"] += 1
+        s["cls"].add(c)
+    out = {}
+    for g, x in sorted(by.items()):
+        n = len(x["classes"])
+        subj = sorted(([k, round(v["n"] / n, 1), len(v["cls"])] for k, v in x["subj"].items()), key=lambda t: (-t[1], t[0]))
+        out[g] = {"classes": n, "periods": round(sum(v["n"] for v in x["subj"].values()) / n, 1), "subjects": subj}
+    return out
+
+
+def good_week(cur: dict, classes: dict) -> bool:
+    """학년마다 반 평균 20교시 이상이면 정상 수업 주로 본다(고사·방학 주를 피한다)."""
+    return bool(cur) and all(cur.get(g, {}).get("periods", 0) >= 20 for g in classes)
+
+
+def build_profile(r: dict, year: int) -> dict:
+    office, code = r["office_code"], r["school_code"]
+    info = (neis("schoolInfo", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": code})[0] or [{}])[0]
+    cls_rows = neis_all("classInfo", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": code, "AY": year})
+    classes, depts = {}, {}
+    for c in cls_rows:
+        g = str(c.get("GRADE") or "")
+        if not g:
+            continue
+        classes[g] = classes.get(g, 0) + 1
+        dep = (c.get("DDDEP_NM") or "").strip()
+        if dep:
+            depts[dep] = depts.get(dep, 0) + 1
+    endpoint = "misTimetable" if r["course"] == "중학교" else "hisTimetable"
+    t = today()
+    cur = {}
+    for sem, start in ((1, dt.date(year, 5, 11)), (2, dt.date(year, 9, 14))):
+        monday = next_monday(start)
+        for k in range(4):   # 고사·방학 주면 한 주씩 미룬다
+            m = monday + dt.timedelta(days=7 * k)
+            if m + dt.timedelta(days=4) > t:
+                break
+            got = curriculum_of(timetable_week(endpoint, office, code, year, sem, m))
+            if good_week(got, classes) or k == 3:
+                if got:
+                    cur[str(sem)] = {"week": f"{m.isoformat()}~{(m + dt.timedelta(days=4)).isoformat()}", "grades": got}
+                break
+    return {
+        "code": code, "office": office, "name": r["name"], "course": r["course"], "year": year, "updated": today().isoformat(),
+        "info": {"type": info.get("HS_SC_NM") or r.get("hs_type") or "", "track": info.get("HS_GNRL_BUSNS_SC_NM") or r.get("hs_track") or "",
+                 "found": info.get("FOND_SC_NM") or r.get("found") or "", "coedu": info.get("COEDU_SC_NM") or r.get("coedu") or "",
+                 "address": " ".join(x.strip() for x in [info.get("ORG_RDNMA") or "", (info.get("ORG_RDNDA") or "").lstrip(", ")] if x.strip()),
+                 "tel": info.get("ORG_TELNO") or "", "homepage": info.get("HMPG_ADRES") or "", "founded": info.get("FOND_YMD") or ""},
+        "classes": classes, "depts": depts, "curriculum": cur,
+    }
+
+
+def cmd_profiles(a) -> int:
+    year = a.year or school_year_of(today())
+    look = school_lookup(year)
+    targets = []
+    if a.school:
+        rows = {r["school_code"]: r for r in look.values()}
+        targets = [rows[c] for c in a.school if c in rows]
+    else:
+        for name, region in member_schools():
+            sg = " ".join(region.split(" ")[1:])
+            r = look.get((name, sg)) or look.get((name, ""))
+            if r:
+                targets.append(r)
+            else:
+                print(f"  학교를 찾지 못했습니다: {name} {region}", file=sys.stderr)
+    PROFILES.mkdir(parents=True, exist_ok=True)
+    index = []
+    for r in targets:
+        try:
+            p = build_profile(r, year)
+        except Exception as e:  # noqa: BLE001
+            print(f"  실패 {r['school_code']} {r['name']}: {e}", file=sys.stderr)
+            old = PROFILES / f"{r['school_code']}.json"
+            if not old.exists():
+                continue
+            p = json.loads(old.read_text(encoding="utf-8"))
+        (PROFILES / f"{r['school_code']}.json").write_text(json.dumps(p, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        index.append({"code": p["code"], "name": p["name"], "office": p["office"], "sido": r.get("sido", ""), "sigungu": r.get("sigungu", ""),
+                      "course": p["course"]})
+        print(f"  {p['name']}: 학급 {sum(p['classes'].values())}개, 편성 {', '.join(p['curriculum']) or '없음'}학기", flush=True)
+    if not a.school:   # 회원 학교 전체를 다시 만들 때만 목록을 바꾼다
+        (PROFILES / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    print(f"회원 학교 정보 {len(index)}곳")
+    return 0
+
+
 # ---------------- site ----------------
 def cmd_site(a) -> int:
     out = Path(a.out)
@@ -511,6 +649,8 @@ def cmd_site(a) -> int:
             offices[office] = {"schools": len(schools), "events": len(compact["events"])}
         index["years"][y] = offices
     (out / "data" / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
+    if PROFILES.exists():
+        shutil.copytree(PROFILES, out / "data" / "profiles", dirs_exist_ok=True)
     (out / ".nojekyll").write_text("", encoding="utf-8")
     print(f"생성 완료: {out} (학년도 {', '.join(map(str, index['years']))})")
     return 0
@@ -526,6 +666,10 @@ def main() -> int:
     f.add_argument("--watch", action="store_true")
     f.add_argument("--course", action="append", help="학교급(고등학교, 중학교). 여러 번 줄 수 있다. 기본은 고등학교")
     f.set_defaults(fn=cmd_fetch)
+    pr = sub.add_parser("profiles", help="회원 학교의 학급 수와 편성 과목")
+    pr.add_argument("--year", type=int)
+    pr.add_argument("--school", action="append", help="학교 코드(시험용). 주면 목록 파일은 바꾸지 않는다")
+    pr.set_defaults(fn=cmd_profiles)
     g = sub.add_parser("derive")
     g.add_argument("--year", type=int, action="append")
     g.set_defaults(fn=cmd_derive)

@@ -5,7 +5,8 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: "0 20 * * 0"   # 매주 월요일 05:00 KST
+    - cron: "0 20 * * 0"   # 매주 월요일 05:00 KST: 전국 학사일정
+    - cron: "30 */3 * * *"  # 3시간마다: 회원 학교 정보(학급 수, 편성 과목)
   workflow_dispatch:
     inputs:
       years:
@@ -17,6 +18,10 @@ on:
       courses:
         description: "학교급(여러 개는 공백으로). 비우면 고등학교 중학교"
         required: false
+      only_profiles:
+        description: "회원 학교 정보만 받기(전국 학사일정은 받지 않음)"
+        type: boolean
+        default: false
 
 concurrency:
   group: calendar
@@ -36,7 +41,7 @@ jobs:
           if [ -n "$other" ]; then echo "::warning::corrections/ 밖의 파일이 바뀌었습니다. 관리자 확인이 필요합니다:"; echo "$other"; fi
 
   update:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: (github.event_name == 'schedule' && github.event.schedule == '0 20 * * 0') || (github.event_name == 'workflow_dispatch' && !inputs.only_profiles)
     runs-on: ubuntu-latest
     timeout-minutes: 340
     permissions:
@@ -76,9 +81,34 @@ jobs:
           git pull --rebase origin main   # 수집하는 동안 main에 다른 커밋이 올라와도 밀어 넣을 수 있게
           git push
 
-  deploy:
+  profiles:
     needs: [update]
-    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (needs.update.result == 'success' || needs.update.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    env:
+      NEIS_API_KEY: ${{ secrets.NEIS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: 회원 학교 정보 받기
+        run: python3 scripts/school_calendar.py profiles
+      - name: 저장
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/profiles
+          git diff --cached --quiet && echo "바뀐 학교 정보 없음" && exit 0
+          git commit -m "회원 학교 정보 갱신 $(TZ=Asia/Seoul date '+%F %H:%M')"
+          git pull --rebase origin main
+          git push
+
+  deploy:
+    needs: [update, profiles]
+    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped') && (needs.profiles.result == 'success' || needs.profiles.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       pages: write
