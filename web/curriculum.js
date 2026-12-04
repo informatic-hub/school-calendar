@@ -94,6 +94,7 @@
       return `<div class="h-row"><span class="n"><b>${esc(x.name)}</b><small>${list.length}곳 중 ${x.schools.length}곳</small></span>${cells}</div>`;
     }).join("");
     $("#heat").innerHTML = `<div class="h-grid">${head}${rows}</div>`
+      + `<p class="h-note" id="hnote" aria-live="polite"></p>`
       + `<div class="cv-scale"><span>적음</span><i style="background:linear-gradient(90deg,${[0.15, 0.4, 0.6, 0.8, 1].map(shade).join(",")})"></i><span>많음</span></div>`;
 
     // 과목별 편성 시기
@@ -165,6 +166,12 @@
 
   // ---------- 시작 ----------
   $("#level").addEventListener("click", (e) => { const b = e.target.closest("button[data-l]"); if (b) { st.level = b.dataset.l; render(); } });
+  // 칸을 누르면(휴대폰) 마우스를 올렸을 때 보이는 설명을 표 아래에 적는다
+  $("#heat").addEventListener("click", (e) => {
+    const c = e.target.closest(".c"); if (!c) return;
+    $("#heat").querySelectorAll(".c.pick").forEach((x) => x.classList.remove("pick"));
+    c.classList.add("pick"); $("#hnote").textContent = c.title;
+  });
   $("#q").addEventListener("input", (e) => { st.q = e.target.value; renderList(); });
   $("#list").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-code]"); if (!b) return;
