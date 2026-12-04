@@ -146,15 +146,23 @@ function placePins() {
     }).join("");
     return;
   }
-  // 시도: 학교마다 점을 찍지 않고(점이 몰리면 보기 불편하다) 시군구를 색으로 칠하고 인원 숫자만 쓴다.
-  // 시군구를 누르면 그 안의 학교 목록이 열린다.
-  const mineDist = st.mine && distOf(st.mine.lat, st.mine.lng);
-  pinsEl.innerHTML = st.dist.filter((d) => inSel(d) && d.n).map((d) => {
-    const [x, y] = P(...labelAt(d));
-    return `<div class="pin num${d === mineDist ? " me" : ""}" data-dist="${esc(d.c)}" data-tip="${esc(d.name)} · 선생님 ${d.n}명, 학교 ${d.list.length}곳 · 눌러서 학교 보기" style="transform:translate(${x}px,${y}px)">`
-      + `<div class="d">${d.n}</div></div>`;
-  }).join("");
+  // 시도: 시군구를 인원에 따라 색으로 칠하고, 학교 자리에 학교 이름을 쓴다(점은 찍지 않는다).
+  // 이름이 겹치면 인원이 많은 학교부터 쓰고 나머지는 생략한다. 시군구를 누르면 그 안의 학교 목록이 모두 열린다.
+  const list = vis().filter((s) => sidoOf(s.region) === st.sel)
+    .sort((a, b) => (b.key === mineKey) - (a.key === mineKey) || b.n - a.n || a.name.localeCompare(b.name, "ko"));
+  const W = box.clientWidth, H = box.clientHeight, taken = [], out = [];
+  for (const s of list) {
+    const [x, y] = P(s.lat, s.lng), label = shortName(s.name) + (s.n > 1 ? ` ${s.n}` : "");
+    const w = [...label].length * 12.5 + 14, h = 22, r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+    if (r[0] < 2 || r[2] > W - 2 || r[1] < 2 || r[3] > H - 2) continue;
+    if (taken.some((q) => r[0] < q[2] + 3 && r[2] + 3 > q[0] && r[1] < q[3] + 2 && r[3] + 2 > q[1])) continue;
+    taken.push(r);
+    out.push(`<div class="pin nm${s.key === mineKey ? " me" : ""}" data-name="${esc(s.name)}" data-region="${esc(s.region)}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · 선생님 ${s.n}명 · 눌러서 학교 정보 보기" style="transform:translate(${x}px,${y}px)">`
+      + `<div class="d">${esc(shortName(s.name))}${s.n > 1 ? `<em>${s.n}</em>` : ""}</div></div>`);
+  }
+  pinsEl.innerHTML = out.join("");
 }
+const shortName = (n) => String(n).replace(/고등학교$/, "고").replace(/중학교$/, "중");
 // 시군구의 학교 목록
 function openDist(d) {
   const el = $("#dlist"), list = [...d.list].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "ko"));
@@ -211,6 +219,7 @@ pinsEl.addEventListener("click", (e) => {
   const p = e.target.closest(".pin"); if (!p) return;
   if (p.dataset.sido) { st.sel = p.dataset.sido; $("#sido").value = st.sel; setView(); kpis(); $("#tip").hidden = true; }
   else if (p.dataset.dist) { const d = st.dist.find((x) => x.c === p.dataset.dist); if (d) openDist(d); }
+  else if (p.dataset.name) { $("#tip").hidden = true; window.SchoolCard.open({ name: p.dataset.name, region: p.dataset.region }); }
 });
 $("#color").addEventListener("change", (e) => { st.color = e.target.value; render(); });
 $("#kind").addEventListener("change", (e) => { st.kind = e.target.value; count(); render(); kpis(); });
