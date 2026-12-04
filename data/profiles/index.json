@@ -582,5 +582,77 @@
   "sido": "서울특별시",
   "sigungu": "동작구",
   "course": "고등학교"
+ },
+ {
+  "code": "9010087",
+  "name": "김해중앙여자고등학교",
+  "office": "S10",
+  "sido": "경상남도",
+  "sigungu": "김해시",
+  "course": "고등학교"
+ },
+ {
+  "code": "8140090",
+  "name": "서야고등학교",
+  "office": "N10",
+  "sido": "충청남도",
+  "sigungu": "당진시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7741010",
+  "name": "이천중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "이천시",
+  "course": "중학교"
+ },
+ {
+  "code": "7310036",
+  "name": "강화고등학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "강화군",
+  "course": "고등학교"
+ },
+ {
+  "code": "7310374",
+  "name": "인천초은고등학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "서해구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7361094",
+  "name": "신현중학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "서해구",
+  "course": "중학교"
+ },
+ {
+  "code": "7010119",
+  "name": "건국대학교사범대학부속고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "광진구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530658",
+  "name": "보정고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "용인시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530095",
+  "name": "심원고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "부천시",
+  "course": "고등학교"
  }
 ]
