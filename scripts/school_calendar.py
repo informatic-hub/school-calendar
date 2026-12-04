@@ -517,6 +517,8 @@ def timetable_week(endpoint: str, office: str, code: str, year: int, sem: int, m
 
 
 CCA = re.compile(r"자율|자치|동아리|봉사|진로활동|창체|창의적")
+# 시간표에 들어오는 휴일·휴업일. 수업이 아니므로 편성에서 빼고, 이런 날이 있는 주는 고르지 않는다.
+OFF = re.compile(r"휴업|휴일|공휴|대체|추석|설날|명절|방학|재량|개교기념|선거|어린이날|성탄|기독탄신|부처님|석가|광복절|개천절|한글날|현충일|삼일절|3[·.]?1절|신정|근로자의 날|노동절|시험|고사|평가")
 
 
 def norm_subject(x) -> str:
@@ -550,8 +552,11 @@ def curriculum_of(rows: list[dict]) -> dict:
         g, c = str(r.get("GRADE") or ""), str(r.get("CLASS_NM") or "")
         if not subj or not g or not c:
             continue
-        x = by.setdefault(g, {"classes": set(), "subj": {}})
+        x = by.setdefault(g, {"classes": set(), "subj": {}, "off": 0})
         x["classes"].add(c)
+        if OFF.search(subj):
+            x["off"] += 1
+            continue
         s = x["subj"].setdefault(subj, {"n": 0, "cls": set()})
         s["n"] += 1
         s["cls"].add(c)
@@ -561,7 +566,7 @@ def curriculum_of(rows: list[dict]) -> dict:
         # 시간은 그 과목을 듣는 반의 평균 주당 시간(선택 과목은 일부 반만 듣는다)
         subj = sorted(([k, round(v["n"] / len(v["cls"]), 1), len(v["cls"])] for k, v in x["subj"].items()),
                       key=lambda t: (CCA.search(t[0]) is not None, -t[2], -t[1], t[0]))
-        out[g] = {"classes": n, "periods": round(sum(v["n"] for v in x["subj"].values()) / n, 1), "subjects": subj}
+        out[g] = {"classes": n, "periods": round(sum(v["n"] for v in x["subj"].values()) / n, 1), "off": round(x["off"] / n, 1), "subjects": subj}
     return out
 
 
@@ -597,7 +602,8 @@ def build_profile(r: dict, year: int) -> dict:
             got = curriculum_of(timetable_week(endpoint, office, code, year, sem, m))
             if not got:
                 continue
-            score = (not good_week(got, classes), event_share(got))
+            off = sum(g.get("off", 0) for g in got.values())
+            score = (not good_week(got, classes), off > 0, event_share(got))
             if best is None or score < best[0]:
                 best = (score, m, got)
         if best:
