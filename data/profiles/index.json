@@ -198,5 +198,389 @@
   "sido": "경기도",
   "sigungu": "성남시",
   "course": "고등학교"
+ },
+ {
+  "code": "7530846",
+  "name": "수주고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "부천시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7081500",
+  "name": "수명중학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "강서구",
+  "course": "중학교"
+ },
+ {
+  "code": "7341097",
+  "name": "청량중학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "연수구",
+  "course": "중학교"
+ },
+ {
+  "code": "7121357",
+  "name": "길음중학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "성북구",
+  "course": "중학교"
+ },
+ {
+  "code": "7140343",
+  "name": "대성여자고등학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "남구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530890",
+  "name": "장기고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "김포시",
+  "course": "고등학교"
+ },
+ {
+  "code": "8321107",
+  "name": "군산고등학교",
+  "office": "P10",
+  "sido": "전북특별자치도",
+  "sigungu": "군산시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7531102",
+  "name": "솔터고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "김포시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530842",
+  "name": "부원고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "이천시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7741013",
+  "name": "효양중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "이천시",
+  "course": "중학교"
+ },
+ {
+  "code": "7010103",
+  "name": "용산고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "용산구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7430033",
+  "name": "대전관저고등학교",
+  "office": "G10",
+  "sido": "대전광역시",
+  "sigungu": "서구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530774",
+  "name": "교하고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "파주시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7140333",
+  "name": "광주동신여자고등학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "북구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7150658",
+  "name": "부산소프트웨어마이스터고등학교",
+  "office": "C10",
+  "sido": "부산광역시",
+  "sigungu": "강서구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7321089",
+  "name": "제물포여자중학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "미추홀구",
+  "course": "중학교"
+ },
+ {
+  "code": "7140355",
+  "name": "조선대학교여자고등학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "동구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7531428",
+  "name": "와우고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "화성시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530855",
+  "name": "안곡고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "고양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7679131",
+  "name": "안용중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "화성시",
+  "course": "중학교"
+ },
+ {
+  "code": "7781198",
+  "name": "산현중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "시흥시",
+  "course": "중학교"
+ },
+ {
+  "code": "7140336",
+  "name": "광주수피아여자고등학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "남구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7011186",
+  "name": "대일관광고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "양천구",
+  "course": "고등학교"
+ },
+ {
+  "code": "8111007",
+  "name": "단양중학교",
+  "office": "M10",
+  "sido": "충청북도",
+  "sigungu": "단양군",
+  "course": "중학교"
+ },
+ {
+  "code": "7010065",
+  "name": "관악고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "영등포구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010096",
+  "name": "여의도고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "영등포구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7240082",
+  "name": "대건고등학교",
+  "office": "D10",
+  "sido": "대구광역시",
+  "sigungu": "달서구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530256",
+  "name": "부천정보산업고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "부천시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7781136",
+  "name": "배곧중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "시흥시",
+  "course": "중학교"
+ },
+ {
+  "code": "7530824",
+  "name": "대지고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "용인시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7310083",
+  "name": "인성여자고등학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "제물포구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530942",
+  "name": "능동고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "화성시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530969",
+  "name": "동패고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "파주시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010138",
+  "name": "대광고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "동대문구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7392188",
+  "name": "광주숭일중학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "북구",
+  "course": "중학교"
+ },
+ {
+  "code": "7480107",
+  "name": "무거고등학교",
+  "office": "H10",
+  "sido": "울산광역시",
+  "sigungu": "남구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7812111",
+  "name": "우석중학교",
+  "office": "K10",
+  "sido": "강원특별자치도",
+  "sigungu": "춘천시",
+  "course": "중학교"
+ },
+ {
+  "code": "7011113",
+  "name": "휘봉고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "동대문구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530117",
+  "name": "저동고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "고양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010259",
+  "name": "한영외국어고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "강동구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7140252",
+  "name": "영산성지고등학교",
+  "office": "Q10",
+  "sido": "전남광주통합특별시(전남)",
+  "sigungu": "영광군",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530074",
+  "name": "부흥고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "안양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530973",
+  "name": "성복고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "용인시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530857",
+  "name": "도농고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "남양주시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7602099",
+  "name": "송내중앙중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "동두천시",
+  "course": "중학교"
+ },
+ {
+  "code": "8771135",
+  "name": "월성중학교",
+  "office": "R10",
+  "sido": "경상북도",
+  "sigungu": "경주시",
+  "course": "중학교"
+ },
+ {
+  "code": "7581020",
+  "name": "부천부흥중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "부천시",
+  "course": "중학교"
+ },
+ {
+  "code": "7010120",
+  "name": "경문고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "동작구",
+  "course": "고등학교"
  }
 ]
