@@ -93,7 +93,9 @@
 .mine-no b{font-size:2rem;font-weight:850;color:var(--cc-green);letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .mine .go{margin:12px 0 2px}
 .noload{display:flex;gap:6px;margin-top:8px}
-.noload input{flex:1;font-size:1.15rem!important;font-weight:700;letter-spacing:.2em;text-align:center;font-variant-numeric:tabular-nums}
+.noload{flex-wrap:wrap}
+.noload #noIn{flex:0 0 96px;font-size:1.15rem!important;font-weight:700;letter-spacing:.2em;text-align:center;font-variant-numeric:tabular-nums}
+.noload #ownIn{flex:1 1 140px;min-width:0}
 .noload button{flex:none;border:0;border-radius:var(--r-sm);background:var(--cc-green);color:#fff;font-weight:700;padding:0 16px;cursor:pointer}
 .privacy details.sub{margin-top:12px}
 .privacy details.sub summary{font-weight:500;color:var(--sub);font-size:.84rem}

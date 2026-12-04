@@ -56,11 +56,13 @@ function rows_(sh) {
   return n > 0 ? sh.getRange(2, 1, n, HEAD.length).getValues() : [];
 }
 
+// 학교 이름 비교: 띄어쓰기를 무시하고 '당곡고'와 '당곡고등학교'를 같게 본다.
+const schoolKey_ = (s) => String(s || '').replace(/\s+/g, '').replace(/고등학교$/, '고').replace(/중학교$/, '중');
 const pad4_ = (n) => ('000' + n).slice(-4);
 const noOf_ = (r) => (r[1] === '' || r[1] === null ? -1 : Number(r[1]));
 const day_ = (v) => (v instanceof Date ? Utilities.formatDate(v, 'Asia/Seoul', 'yyyy-MM-dd') : '');
 
-// 0번은 운영자 자리다. 운영자 링크(#founder)로 들어온 가입만 0번을 받고, 나머지는 1번부터 받는다.
+// 0번은 운영자 자리다. 운영자 링크(#founder)로 들어온 등록만 0번을 받고, 나머지는 1번부터 받는다.
 // 지운 번호는 다시 쓰지 않는다(LAST_NO에 마지막으로 준 번호를 둔다).
 function nextNo_(all) {
   const p = PropertiesService.getScriptProperties().getProperty('LAST_NO');
@@ -75,7 +77,7 @@ function migrate_(all) {
   }
   props.setProperty('NUMBERING_V4', '1');
 }
-// 지역·학교급 가입 순서. 탈퇴나 전근이 있어도 줄지 않는 누적 카운터다.
+// 지역·학교급 등록 순서. 탈퇴나 전근이 있어도 줄지 않는 누적 카운터다.
 function bump_(key) {
   const props = PropertiesService.getScriptProperties();
   const n = Number(props.getProperty(key) || 0) + 1;
@@ -133,7 +135,10 @@ function doPost(e) {
     const no = raw ? Number(raw) : -1;
     let at = -1;
     if (no >= 0) for (let i = 0; i < all.length; i++) if (noOf_(all[i]) === no) { at = i; break; }
-    if (no >= 0 && at < 0) return out_({ ok: false, error: pad4_(no) + '번으로 등록된 내용이 없습니다.' });
+    if (no >= 0 && at < 0) return out_({ ok: false, error: '등록 번호와 학교 이름이 맞지 않습니다.' });
+    // 번호로 불러오기·고치기·옮기기·지우기는 등록된 학교 이름(owner)까지 맞아야 한다.
+    // 카드에 번호가 보여도 학교를 모르는 사람은 고칠 수 없게 한다.
+    if (at >= 0 && (!d.owner || schoolKey_(d.owner) !== schoolKey_(all[at][2]))) return out_({ ok: false, error: '등록 번호와 학교 이름이 맞지 않습니다.' });
 
     if (d.action === 'load') {
       if (at < 0) return out_({ ok: false, error: '등록 번호를 입력해 주세요.' });
@@ -176,7 +181,7 @@ function doPost(e) {
       if (d.action === 'move') return out_({ ok: false, error: '먼저 등록해 주세요.' });
       const zero = d.founder === true && !all.some((r) => noOf_(r) === 0);
       const n = zero ? 0 : nextNo_(all);
-      if (n > 9999) return out_({ ok: false, error: '가입 번호가 모두 발급되었습니다. 운영자에게 알려 주세요.' });
+      if (n > 9999) return out_({ ok: false, error: '등록 번호가 모두 발급되었습니다. 운영자에게 알려 주세요.' });
       // 지역·학교급 순서는 운영자(0번)를 빼고 센다. 운영자 자신은 0으로 둔다.
       const sidoRank = n === 0 ? 0 : bump_('SIDO_N:' + sido);
       const kindRank = n === 0 ? 0 : bump_('KIND_N:' + kind);
@@ -206,7 +211,7 @@ function doGet(e) {
   all.forEach((r) => {
     if (!r[2]) return;
     if (kinds[r[4]] !== undefined) kinds[r[4]]++;
-    joins.push([day_(r[13]) || day_(r[0]), r[7], r[4]]);   // 최근 가입: 날짜·시도·학교급만(번호와 학교는 내보내지 않는다)
+    joins.push([day_(r[13]) || day_(r[0]), r[7], r[4]]);   // 최근 등록: 날짜·시도·학교급만(번호와 학교는 내보내지 않는다)
     const key = r[2] + '|' + r[3];
     if (!schools[key]) schools[key] = [r[2], r[3], r[4], Number(r[5]), Number(r[6]), 0];
     schools[key][5]++;
