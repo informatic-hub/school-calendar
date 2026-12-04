@@ -180,7 +180,9 @@ function doPost(e) {
     // 시트가 수식으로 해석하지 않게 =, +, -, @ 로 시작하는 학교·지역은 받지 않는다.
     if ([school, region].some((v) => /^[=+\-@]/.test(v.trim()))) return out_({ ok: false, error: '학교 정보가 올바르지 않습니다.' });
     if (!Number.isInteger(hire) || !Number.isInteger(move)) return out_({ ok: false, error: '연도를 확인해 주세요.' });
-    if (!(lat > 32 && lat < 39.5 && lng > 124 && lng < 132)) return out_({ ok: false, error: '학교 위치가 올바르지 않습니다.' });
+    // 해외 학교(재외 한국학교 등)는 지역을 '해외 나라 도시'로 받고 위치는 0으로 둔다(지도에는 '해외'로 모아 보여 준다).
+    const abroad = region.split(' ')[0] === '해외';
+    if (abroad ? !(lat === 0 && lng === 0 && region.split(' ').length >= 2) : !(lat > 32 && lat < 39.5 && lng > 124 && lng < 132)) return out_({ ok: false, error: '학교 위치가 올바르지 않습니다.' });
     if (!(hire >= 1970 && hire <= y)) return out_({ ok: false, error: '임용연도를 확인해 주세요.' });
     if (!(move >= hire && move <= y)) return out_({ ok: false, error: '전입연도는 임용연도와 올해 사이여야 합니다.' });
 

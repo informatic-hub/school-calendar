@@ -77,6 +77,11 @@
     el.hidden = false; document.body.classList.add("sc-lock");
     body.innerHTML = `<p class="sc-muted">학교 정보를 불러오는 중입니다.</p>`;
     el.querySelector(".sc-x").focus();
+    if (String(q.region || "").split(" ")[0] === "해외") {
+      body.innerHTML = `<header class="sc-head"><span class="sc-eyebrow">커뮤니티 학교 · 해외</span><h2>${esc(q.name || "")}</h2><p class="sc-addr">${esc(String(q.region).split(" ").slice(1).join(" "))}</p></header>`
+        + `<p class="sc-wait">해외 학교는 나이스에 학급과 시간표 정보가 없어 정보 교육과정을 보여 드리지 못합니다. 함께해 주셔서 고맙습니다.</p>`;
+      return;
+    }
     let p = null, code = null;
     try { code = await codeOf(q); if (code) p = await json(`data/profiles/${code}.json`); } catch (e) { /* 아래에서 안내 */ }
     if (!p) {

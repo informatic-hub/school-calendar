@@ -628,6 +628,8 @@ def cmd_profiles(a) -> int:
         targets = [rows[c] for c in a.school if c in rows]
     else:
         for name, region in member_schools():
+            if region.split(" ")[0] == "해외":   # 해외 학교는 나이스에 없다
+                continue
             sg = " ".join(region.split(" ")[1:])
             r = look.get((name, sg)) or look.get((name, ""))
             if r:

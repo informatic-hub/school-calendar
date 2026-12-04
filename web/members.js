@@ -131,6 +131,7 @@ const SIDO_AT = {
   "대전광역시": [36.3, 127.42], "전북특별자치도": [35.72, 127.15], "전남광주통합특별시": [34.85, 126.95],
   "경상북도": [36.35, 128.75], "대구광역시": [35.87, 128.6], "울산광역시": [35.56, 129.33], "경상남도": [35.3, 128.25],
   "부산광역시": [35.12, 129.05], "제주특별자치도": [33.38, 126.55],
+  "해외": [33.75, 129.15],   // 해외 학교: 남해 바다 위에 모아 둔다
 };
 function placePins() {
   const P0 = st.view.P, P = (la, lo) => { const [x, y] = P0(la, lo); return toScreen(x, y); };
@@ -142,7 +143,7 @@ function placePins() {
     const max = Math.max(5, ...Object.values(sum).map((v) => v.n));
     const mineSido = st.mine && sidoOf(st.mine.region);
     pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
-      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 30 * t);
+      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 16 * t);
       return `<div class="pin sido${k === mineSido ? " me" : ""}" data-sido="${esc(k)}" data-tip="${esc(short(k))} · 선생님 ${v.n}명, 학교 ${v.schools}곳" style="transform:translate(${x}px,${y}px)">`
         + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(0.4 + 0.6 * t)};color:${ink(0.4 + 0.6 * t)}">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
     }).join("");
@@ -166,10 +167,14 @@ function placePins() {
 }
 const shortName = (n) => String(n).replace(/고등학교$/, "고").replace(/중학교$/, "중");
 // 시군구의 학교 목록
-function openDist(d) {
-  const el = $("#dlist"), list = [...d.list].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "ko"));
-  el.innerHTML = `<div class="dl-head"><b>${esc(short(sidoOfDist(d)))} ${esc(d.name)}</b><small>선생님 ${d.n}명 · 학교 ${list.length}곳</small><button type="button" class="dl-x" aria-label="닫기">✕</button></div>`
-    + `<ul>${list.map((s, i) => `<li><button type="button" data-i="${i}"><span>${esc(s.name)}</span><em>${s.n}명</em></button></li>`).join("")}</ul>`;
+function openDist(d) { openList(`${short(sidoOfDist(d))} ${d.name}`, d.list); }
+// 해외 학교 목록: 나라·도시를 함께 적는다
+function openAbroad() { openList("해외", vis().filter((s) => sidoOf(s.region) === "해외"), true); }
+function openList(title, items, where) {
+  const el = $("#dlist"), list = [...items].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, "ko"));
+  const n = list.reduce((a, s) => a + s.n, 0);
+  el.innerHTML = `<div class="dl-head"><b>${esc(title)}</b><small>선생님 ${n}명 · 학교 ${list.length}곳</small><button type="button" class="dl-x" aria-label="닫기">✕</button></div>`
+    + `<ul>${list.map((s, i) => `<li><button type="button" data-i="${i}"><span>${esc(s.name)}${where ? `<small class="dl-w">${esc(s.region.split(" ").slice(1).join(" "))}</small>` : ""}</span><em>${s.n}명</em></button></li>`).join("")}</ul>`;
   el.hidden = false; $("#tip").hidden = true;
   el.onclick = (e) => {
     if (e.target.closest(".dl-x")) { el.hidden = true; return; }
@@ -222,7 +227,8 @@ pinsEl.addEventListener("mouseover", (e) => { const p = e.target.closest(".pin")
 pinsEl.addEventListener("mouseout", (e) => { if (e.target.closest(".pin")) $("#tip").hidden = true; });
 pinsEl.addEventListener("click", (e) => {
   const p = e.target.closest(".pin"); if (!p) return;
-  if (p.dataset.sido) { st.sel = p.dataset.sido; $("#sido").value = st.sel; setView(); kpis(); $("#tip").hidden = true; }
+  if (p.dataset.sido === "해외") { $("#tip").hidden = true; openAbroad(); }
+  else if (p.dataset.sido) { st.sel = p.dataset.sido; $("#sido").value = st.sel; setView(); kpis(); $("#tip").hidden = true; }
   else if (p.dataset.dist) { const d = st.dist.find((x) => x.c === p.dataset.dist); if (d) openDist(d); }
   else if (p.dataset.name) { $("#tip").hidden = true; window.SchoolCard.open({ name: p.dataset.name, region: p.dataset.region }); }
 });
@@ -435,6 +441,14 @@ function choose(s) {
   $("#rechoose").onclick = () => { st.pick = null; $("#chosen").hidden = true; $("#q").parentElement.hidden = false; $("#q").focus(); calc(); };
   calc();
 }
+// 해외 학교: 목록 대신 이름·나라·도시를 직접 받는다. 지역은 '해외 나라 도시'로 저장한다.
+$("#abGo").onclick = () => {
+  const clean = (v) => v.trim().replace(/\s+/g, " ").replace(/^[=+\-@]+/, "");
+  const name = clean($("#abName").value), country = clean($("#abCountry").value).replace(/\s/g, ""), city = clean($("#abCity").value).replace(/\s/g, "");
+  if (!name || !country) return say("err", "해외 학교는 학교 이름과 나라를 적어 주세요.");
+  choose([name, ["해외", country, city].filter(Boolean).join(" "), 0, 0, $("#abKind").value]);
+  $("#abroad").open = false; say("", "");
+};
 $("#hire").addEventListener("change", calc);
 $("#move").addEventListener("change", calc);
 
