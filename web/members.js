@@ -142,8 +142,14 @@ function placePins() {
     for (const s of vis()) { const k = sidoOf(s.region); (sum[k] ||= { n: 0, schools: 0 }); sum[k].n += s.n; sum[k].schools++; }
     const max = Math.max(5, ...Object.values(sum).map((v) => v.n));
     const mineSido = st.mine && sidoOf(st.mine.region);
+    sum["해외"] ||= { n: 0, schools: 0 };   // 해외는 등록이 없어도 지구 모양으로 보여 둔다
     pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
       const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 16 * t);
+      if (k === "해외") {
+        const g = Math.max(32, z), tipText = v.n ? `해외 · 선생님 ${v.n}명, 학교 ${v.schools}곳` : "해외 학교(재외 한국학교 등)도 등록할 수 있습니다 · 눌러서 등록하기";
+        return `<div class="pin sido globe${k === mineSido ? " me" : ""}" data-sido="해외" data-n="${v.n}" data-tip="${esc(tipText)}" style="transform:translate(${x}px,${y}px)">`
+          + `<div class="d" style="width:${g}px;height:${g}px">${GLOBE}</div>${v.n ? `<b class="gn" style="left:${g * 0.32}px;top:${-g * 0.62}px">${v.n}</b>` : ""}<span class="sn" style="top:${g / 2 + 3}px">해외</span></div>`;
+      }
       return `<div class="pin sido${k === mineSido ? " me" : ""}" data-sido="${esc(k)}" data-tip="${esc(short(k))} · 선생님 ${v.n}명, 학교 ${v.schools}곳" style="transform:translate(${x}px,${y}px)">`
         + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(0.4 + 0.6 * t)};color:${ink(0.4 + 0.6 * t)}">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
     }).join("");
@@ -165,6 +171,8 @@ function placePins() {
   }
   pinsEl.innerHTML = out.join("");
 }
+// 해외 원: 위선과 경선을 그린 지구 모양
+const GLOBE = `<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="8.5" ry="19"/><path d="M20 1v38M1 20h38M4.2 10.5h31.6M4.2 29.5h31.6"/><circle cx="20" cy="20" r="19"/></svg>`;
 const shortName = (n) => String(n).replace(/고등학교$/, "고").replace(/중학교$/, "중");
 // 시군구의 학교 목록
 function openDist(d) { openList(`${short(sidoOfDist(d))} ${d.name}`, d.list); }
@@ -227,7 +235,11 @@ pinsEl.addEventListener("mouseover", (e) => { const p = e.target.closest(".pin")
 pinsEl.addEventListener("mouseout", (e) => { if (e.target.closest(".pin")) $("#tip").hidden = true; });
 pinsEl.addEventListener("click", (e) => {
   const p = e.target.closest(".pin"); if (!p) return;
-  if (p.dataset.sido === "해외") { $("#tip").hidden = true; openAbroad(); }
+  if (p.dataset.sido === "해외") {
+    $("#tip").hidden = true;
+    if (+p.dataset.n) openAbroad();
+    else { $("#abroad").open = true; $("#reg").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  }
   else if (p.dataset.sido) { st.sel = p.dataset.sido; $("#sido").value = st.sel; setView(); kpis(); $("#tip").hidden = true; }
   else if (p.dataset.dist) { const d = st.dist.find((x) => x.c === p.dataset.dist); if (d) openDist(d); }
   else if (p.dataset.name) { $("#tip").hidden = true; window.SchoolCard.open({ name: p.dataset.name, region: p.dataset.region }); }
