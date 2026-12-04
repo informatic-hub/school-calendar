@@ -60,19 +60,26 @@ function record_(r) {
 }
 
 // 등록·수정·학교 옮기기·삭제·불러오기 (POST, 본문은 JSON 문자열)
+const ACTIONS = ['save', 'move', 'load', 'delete', 'find'];
+const RATE_PER_MIN = 300;   // 단체방 안내 직후 몰려도 정상 회원이 막히지 않을 정도
+
 function doPost(e) {
+  let d;
+  try { d = JSON.parse(e.postData.contents); } catch (err) { return out_({ ok: false, error: '요청 형식이 올바르지 않습니다.' }); }
+  const code = joinCode_();
+  // 모임 코드 설정이 비어 있으면 등록을 받지 않는다(설정 누락으로 열리지 않게).
+  if (!code || String(d.code || '').trim() !== code) return out_({ ok: false, error: '모임 코드가 맞지 않습니다.' });
+  if (ACTIONS.indexOf(d.action) < 0) return out_({ ok: false, error: '알 수 없는 요청입니다.' });
+
+  const cache = CacheService.getScriptCache();   // 분 단위 전체 요청 한도
+  const key = 'hits:' + Math.floor(Date.now() / 60000);
+  const hits = Number(cache.get(key) || 0);
+  if (hits >= RATE_PER_MIN) return out_({ ok: false, error: '요청이 몰렸습니다. 잠시 뒤에 다시 시도해 주세요.' });
+  cache.put(key, String(hits + 1), 120);
+
   const lock = LockService.getScriptLock();
-  lock.waitLock(20000);
+  if (!lock.tryLock(10000)) return out_({ ok: false, error: '등록 요청이 몰렸습니다. 잠시 뒤에 다시 시도해 주세요.' });
   try {
-    const d = JSON.parse(e.postData.contents);
-    const code = joinCode_();
-    if (code && String(d.code || '').trim() !== code) return out_({ ok: false, error: '모임 코드가 맞지 않습니다.' });
-
-    const cache = CacheService.getScriptCache();   // 너무 잦은 요청 막기(1분에 60건)
-    const hits = Number(cache.get('hits') || 0);
-    if (hits > 60) return out_({ ok: false, error: '잠시 뒤에 다시 시도해 주세요.' });
-    cache.put('hits', String(hits + 1), 60);
-
     const sh = sheet_();
     const all = rows_(sh);
 
@@ -107,6 +114,9 @@ function doPost(e) {
     const kind = ['중', '고'].indexOf(d.kind) >= 0 ? d.kind : '';
     const lat = Number(d.lat), lng = Number(d.lng);
     if (!school || !region || !kind) return out_({ ok: false, error: '학교를 목록에서 골라 주세요.' });
+    // 시트가 수식으로 해석하지 않게 =, +, -, @ 로 시작하는 학교·지역은 받지 않는다.
+    if ([school, region].some((v) => /^[=+\-@]/.test(v.trim()))) return out_({ ok: false, error: '학교 정보가 올바르지 않습니다.' });
+    if (!Number.isInteger(hire) || !Number.isInteger(move)) return out_({ ok: false, error: '연도를 확인해 주세요.' });
     if (!(lat > 32 && lat < 39.5 && lng > 124 && lng < 132)) return out_({ ok: false, error: '학교 위치가 올바르지 않습니다.' });
     if (!(hire >= 1970 && hire <= y)) return out_({ ok: false, error: '임용연도를 확인해 주세요.' });
     if (!(move >= hire && move <= y)) return out_({ ok: false, error: '전입연도는 임용연도와 올해 사이여야 합니다.' });
@@ -124,6 +134,7 @@ function doPost(e) {
     const row = [new Date(), token, school, region, kind, lat, lng, sido, hire, move, history];
     if (at >= 0) sh.getRange(at + 2, 1, 1, HEAD.length).setValues([row]);
     else sh.appendRow(row);
+    SpreadsheetApp.flush();
     return out_({ ok: true, updated: at >= 0 });
   } catch (err) {
     return out_({ ok: false, error: '저장하지 못했습니다.' });
