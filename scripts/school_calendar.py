@@ -518,8 +518,12 @@ def timetable_week(endpoint: str, office: str, code: str, year: int, sem: int, m
 
 def curriculum_of(rows: list[dict]) -> dict:
     """시간표 한 주 → 학년별 [과목, 반 평균 주당 시간, 그 과목이 있는 반 수, 반 수]."""
-    by = {}
+    by, seen = {}, set()
     for r in rows:
+        k = (r.get("ALL_TI_YMD"), r.get("GRADE"), r.get("CLASS_NM"), r.get("PERIO"))
+        if k in seen:   # 같은 교시가 두 번 오면 한 번만 센다
+            continue
+        seen.add(k)
         subj = re.sub(r"\s+", " ", str(r.get("ITRT_CNTNT") or "")).strip().lstrip("-").strip()
         g, c = str(r.get("GRADE") or ""), str(r.get("CLASS_NM") or "")
         if not subj or not g or not c:
@@ -546,11 +550,12 @@ def build_profile(r: dict, year: int) -> dict:
     office, code = r["office_code"], r["school_code"]
     info = (neis("schoolInfo", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": code})[0] or [{}])[0]
     cls_rows = neis_all("classInfo", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": code, "AY": year})
-    classes, depts = {}, {}
+    classes, depts, seen = {}, {}, set()
     for c in cls_rows:
         g = str(c.get("GRADE") or "")
-        if not g:
+        if not g or (g, c.get("CLASS_NM"), c.get("DDDEP_NM")) in seen:
             continue
+        seen.add((g, c.get("CLASS_NM"), c.get("DDDEP_NM")))
         classes[g] = classes.get(g, 0) + 1
         dep = (c.get("DDDEP_NM") or "").strip()
         if dep:
