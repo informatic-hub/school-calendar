@@ -683,7 +683,9 @@ def info_summary() -> list[dict]:
         p = json.loads(f.read_text(encoding="utf-8"))
         out.append({"code": p["code"], "name": p["name"], "sido": r.get("sido", ""), "sigungu": r.get("sigungu", ""),
                     "course": p["course"], "year": p["year"], "classes": p["classes"], "info": info_of(p),
-                    "weeks": {s: c["week"] for s, c in (p.get("curriculum") or {}).items()}, "updated": p.get("updated", "")})
+                    "weeks": {s: c["week"] for s, c in (p.get("curriculum") or {}).items()},
+                    # 시간표가 있는 학기·학년(교육과정 현황의 비율 분모)
+                    "have": {s: sorted(c["grades"]) for s, c in (p.get("curriculum") or {}).items()}, "updated": p.get("updated", "")})
     return out
 
 

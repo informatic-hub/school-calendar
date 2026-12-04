@@ -1,6 +1,6 @@
 // 커뮤니티 학교 정보 창. 정보 교육과정을 중심으로 보여 준다.
 // data/profiles/<학교 코드>.json(나이스 학교기본정보·학급정보·시간표에서 만든 값)을 읽는다.
-// 홈(/), 학사일정 캘린더(app.js), 커뮤니티 학교 지도(members.js)가 함께 사용한다.
+// 홈(/), 교육과정 현황(curriculum.js), 커뮤니티 학교 지도(members.js)가 함께 사용한다.
 (function () {
   const BASE = document.currentScript ? new URL(".", document.currentScript.src).href : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -90,8 +90,7 @@
       + `<div class="sc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div></header>`
       + `<h3>정보 교육과정</h3>${infoHtml(p)}`
       + `<h3>학급 수</h3>${classesHtml(p)}`
-      + `<div class="sc-foot"><p class="sc-addr">${esc(i.address || [s0, ...sg].join(" "))}${i.homepage ? ` · <a href="${esc(/^https?:/.test(i.homepage) ? i.homepage : "http://" + i.homepage)}" target="_blank" rel="noopener">학교 홈페이지</a>` : ""}</p>`
-      + `<a class="sc-cal" href="${BASE}?y=${p.year}&o=${p.office}&v=schools">이 학교 학사일정 보기 →</a></div>`
+      + `<div class="sc-foot"><p class="sc-addr">${esc(i.address || [s0, ...sg].join(" "))}${i.homepage ? ` · <a href="${esc(/^https?:/.test(i.homepage) ? i.homepage : "http://" + i.homepage)}" target="_blank" rel="noopener">학교 홈페이지</a>` : ""}</p></div>`
       + `<p class="sc-src">출처: 나이스 교육정보 개방 포털(학교기본정보, 학급정보, 시간표) · ${esc(p.updated)} 갱신</p>`;
   }
 

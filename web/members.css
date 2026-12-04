@@ -25,11 +25,15 @@
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .pin.d3 .d{font-size:10px}
 .pin.nm{cursor:pointer}
+.pin.nm::before{content:"";position:absolute;left:-.75px;top:-14px;width:1.5px;height:14px;background:#2a6fa8;opacity:.75}
+.pin.nm::after{content:"";position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#2a6fa8;box-shadow:0 0 0 1.5px #fff}
+.pin.nm .d{transform:translate(-50%,calc(-100% - 14px))}
 .pin.nm .d{width:auto;height:22px;padding:0 8px;border-radius:999px;border:1px solid rgba(40,84,160,.22);background:rgba(255,255,255,.92);color:#1f3b4d;
   font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px rgba(20,40,70,.14);gap:4px}
 .pin.nm .d em{font-style:normal;font-size:11px;font-weight:800;color:#2a6fa8}
-.pin.nm:hover .d{transform:translate(-50%,-50%) scale(1.08);border-color:#2a6fa8}
+.pin.nm:hover .d{transform:translate(-50%,calc(-100% - 14px)) scale(1.08);border-color:#2a6fa8}
 .pin.nm.me .d{outline:0;border-color:#7a52c8;color:#5b34a8;background:#f6f1ff}
+.pin.nm.me::before,.pin.nm.me::after{background:#7a52c8}
 .pin.num{cursor:pointer}
 .pin.num .d{width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#1f3b4d;font-size:14px;font-weight:850;
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 6px #fff}

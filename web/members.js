@@ -146,14 +146,14 @@ function placePins() {
     }).join("");
     return;
   }
-  // 시도: 시군구를 인원에 따라 색으로 칠하고, 학교 자리에 학교 이름을 쓴다(점은 찍지 않는다).
+  // 시도: 시군구를 인원에 따라 색으로 칠하고, 학교 이름을 조금 위에 쓴 뒤 짧은 선으로 학교 자리를 가리킨다.
   // 이름이 겹치면 인원이 많은 학교부터 쓰고 나머지는 생략한다. 시군구를 누르면 그 안의 학교 목록이 모두 열린다.
   const list = vis().filter((s) => sidoOf(s.region) === st.sel)
     .sort((a, b) => (b.key === mineKey) - (a.key === mineKey) || b.n - a.n || a.name.localeCompare(b.name, "ko"));
-  const W = box.clientWidth, H = box.clientHeight, taken = [], out = [];
+  const W = box.clientWidth, H = box.clientHeight, LEAD = 14, taken = [], out = [];
   for (const s of list) {
     const [x, y] = P(s.lat, s.lng), label = shortName(s.name) + (s.n > 1 ? ` ${s.n}` : "");
-    const w = [...label].length * 12.5 + 14, h = 22, r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
+    const w = [...label].length * 12.5 + 14, h = 22, r = [x - w / 2, y - LEAD - h, x + w / 2, y + 3];   // 이름은 위에, 선이 학교 자리를 가리킨다
     if (r[0] < 2 || r[2] > W - 2 || r[1] < 2 || r[3] > H - 2) continue;
     if (taken.some((q) => r[0] < q[2] + 3 && r[2] + 3 > q[0] && r[1] < q[3] + 2 && r[3] + 2 > q[1])) continue;
     taken.push(r);
