@@ -144,9 +144,9 @@ function placePins() {
     const mineSido = st.mine && sidoOf(st.mine.region);
     sum["해외"] ||= { n: 0, schools: 0 };   // 해외는 등록이 없어도 지구 모양으로 보여 둔다
     pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
-      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 16 * t);
+      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 8 * t);   // 인원 차이는 색으로 보이고, 크기는 조금만 키운다
       if (k === "해외") {
-        const g = Math.max(32, z), tipText = v.n ? `해외 · 선생님 ${v.n}명, 학교 ${v.schools}곳` : "해외 학교(재외 한국학교 등)도 등록할 수 있습니다 · 눌러서 등록하기";
+        const g = Math.max(30, z), tipText = v.n ? `해외 · 선생님 ${v.n}명, 학교 ${v.schools}곳` : "해외 학교(재외 한국학교 등)도 등록할 수 있습니다 · 눌러서 등록하기";
         return `<div class="pin sido globe${k === mineSido ? " me" : ""}" data-sido="해외" data-n="${v.n}" data-tip="${esc(tipText)}" style="transform:translate(${x}px,${y}px)">`
           + `<div class="d" style="width:${g}px;height:${g}px">${GLOBE}</div>${v.n ? `<b class="gn" style="left:${g * 0.32}px;top:${-g * 0.62}px">${v.n}</b>` : ""}<span class="sn" style="top:${g / 2 + 3}px">해외</span></div>`;
       }

@@ -30,7 +30,7 @@
 .pin.me .d{outline:3px solid var(--mine);outline-offset:1px}
 .pin:hover{z-index:30}.pin:hover .d{transform:translate(-50%,-50%) scale(1.25)}
 .pin.sido{cursor:pointer}
-.pin.sido .d{font-size:13px;border-width:2.5px;box-shadow:0 4px 14px rgba(30,40,90,.22)}
+.pin.sido .d{font-size:12px;border-width:2.5px;box-shadow:0 4px 14px rgba(30,40,90,.22)}
 .pin.sido .sn{position:absolute;left:0;top:0;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--ink);
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .pin.d3 .d{font-size:10px}
