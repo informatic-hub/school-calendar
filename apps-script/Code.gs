@@ -73,10 +73,22 @@ function doPost(e) {
     if (hits > 60) return out_({ ok: false, error: '잠시 뒤에 다시 시도해 주세요.' });
     cache.put('hits', String(hits + 1), 60);
 
-    const token = String(d.token || '').trim();
-    if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return out_({ ok: false, error: '등록 코드가 올바르지 않습니다.' });
     const sh = sheet_();
     const all = rows_(sh);
+
+    // 내 등록 찾기: 모임 코드를 아는 회원은 서로 믿고 학교별 등록을 고를 수 있다.
+    // 이름은 없으므로 임용연도·전입연도·등록일로 자기 등록을 알아본다.
+    if (d.action === 'find') {
+      const fs = String(d.school || ''), fr = String(d.region || '');
+      const list = all.filter((r) => r[2] === fs && r[3] === fr).map((r) => ({
+        token: String(r[1]), hire: Number(r[8]), move: Number(r[9]),
+        at: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Seoul', 'yyyy-MM-dd') : '',
+      }));
+      return out_({ ok: true, list: list });
+    }
+
+    const token = String(d.token || '').trim();
+    if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return out_({ ok: false, error: '등록 정보가 올바르지 않습니다. 새로고침 후 다시 시도해 주세요.' });
     let at = -1;
     for (let i = 0; i < all.length; i++) if (all[i][1] === token) { at = i; break; }
 

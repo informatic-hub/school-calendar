@@ -365,7 +365,7 @@ $("#form").addEventListener("submit", async (e) => {
     const wasNew = !st.mine;
     st.mine = rec; localStorage.setItem("member", JSON.stringify(rec));
     say("ok", r.demo ? "예시 화면이라 서버에는 저장되지 않았습니다. 지도에는 표시해 두었습니다."
-      : st.mode === "move" ? "새 학교로 옮겼습니다. 이전 학교 기록은 운영자 시트에만 남습니다." : wasNew ? "등록했습니다. 감사합니다. 아래 등록 코드를 보관해 주세요." : "고친 내용을 저장했습니다.");
+      : st.mode === "move" ? "새 학교로 옮겼습니다. 이전 학교 기록은 운영자 시트에만 남습니다." : wasNew ? "등록했습니다. 감사합니다." : "고친 내용을 저장했습니다.");
     setMode("view"); await refresh();
     st.sel = sidoOf(rec.region); $("#sido").value = st.sel; setView(); kpis();
   } catch (err) {
@@ -373,27 +373,41 @@ $("#form").addEventListener("submit", async (e) => {
   } finally { $("#submit").disabled = false; }
 });
 $("#cancel").onclick = () => setMode(st.mine ? "view" : "new");
-$("#loadBtn").onclick = async () => {
-  const t = $("#tokenIn").value.trim();
-  if (!t) return say("err", "등록 코드를 넣어 주세요.");
+// 내 등록 찾기: 모임 코드 + 학교로 그 학교의 등록 목록을 받아 자기 것을 고른다.
+$("#fq").addEventListener("input", (e) => {
+  const r = search(e.target.value);
+  $("#found").innerHTML = "";
+  $("#flist").innerHTML = r.map((s, i) => `<button type="button" data-i="${i}">${esc(s[0])}<small>${esc(s[1])}</small></button>`).join("")
+    || (e.target.value.trim().length >= 2 ? `<p class="muted">찾는 학교가 없습니다.</p>` : "");
+  $("#flist").onclick = (ev) => { const btn = ev.target.closest("button"); if (btn) findMine(r[btn.dataset.i]); };
+});
+async function findMine(s) {
+  $("#flist").innerHTML = ""; $("#fq").value = s[0];
   try {
-    if (DEMO) throw new Error("예시 화면에서는 불러올 수 없습니다.");
-    const r = await post({ action: "load", token: t });
-    st.mine = { token: t, ...r.record }; localStorage.setItem("member", JSON.stringify(st.mine));
-    say("ok", "등록 내용을 불러왔습니다."); setMode("view");
+    if (DEMO) throw new Error("예시 화면에서는 찾을 수 없습니다.");
+    const r = await post({ action: "find", school: s[0], region: s[1] });
+    if (!r.list.length) { $("#found").innerHTML = `<p class="muted">${esc(s[0])}에 등록된 선생님이 없습니다. 위에서 새로 등록해 주세요.</p>`; return; }
+    $("#found").innerHTML = `<p class="muted">${esc(s[0])}의 등록 ${r.list.length}건입니다. 내 등록을 고르세요.</p>`
+      + r.list.map((m, i) => `<button type="button" data-i="${i}">임용 ${m.hire}년 · 전입 ${m.move}년<small>${esc(m.at)} 등록</small></button>`).join("");
+    $("#found").onclick = (ev) => {
+      const btn = ev.target.closest("button"); if (!btn) return;
+      const m = r.list[btn.dataset.i];
+      st.mine = { token: m.token, school: s[0], region: s[1], kind: s[4], lat: s[2], lng: s[3], hire: m.hire, move: m.move };
+      localStorage.setItem("member", JSON.stringify(st.mine));
+      $("#found").innerHTML = ""; $("#fq").value = "";
+      say("ok", "내 등록을 불러왔습니다. 고치거나 학교를 옮길 수 있습니다."); setMode("view");
+    };
   } catch (err) { say("err", err.message); }
-};
+}
 function showMine() {
   const m = st.mine; if (!m) return;
   const c = YEAR - m.hire + 1;
   $("#mine").innerHTML = `<b>${esc(m.school)}</b> <span class="muted">${esc(m.region)}</span>`
     + `<br>교직 ${c}년차${c <= NEW_YEARS ? "(신규)" : c <= LOW_YEARS ? "(저경력)" : ""}, 이 학교 ${YEAR - m.move + 1}년째`
     + `<div class="row"><button id="mv">🚚 학교 옮기기</button><button id="edit">고치기</button><button id="del">지우기</button></div>`
-    + `<div class="tok">내 등록 코드 <code>${esc(m.token)}</code> <button id="copy" type="button">복사</button>`
-    + `<small>다른 기기에서 고치거나 내년에 학교를 옮길 때 필요합니다. 메모해 두세요.</small></div>`;
+    + `<small class="muted">이 브라우저에 저장되어 있습니다. 다른 기기에서는 '내 등록 찾기'에서 학교를 고르면 됩니다.</small>`;
   $("#mv").onclick = () => setMode("move");
   $("#edit").onclick = () => setMode("edit");
-  $("#copy").onclick = () => navigator.clipboard?.writeText(m.token).then(() => say("ok", "등록 코드를 복사했습니다."));
   $("#del").onclick = async () => {
     if (!confirm("등록을 지울까요? 지도와 통계에서 제외됩니다.")) return;
     try {
