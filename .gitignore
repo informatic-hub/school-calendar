@@ -1,3 +1,5 @@
 _site/
 __pycache__/
 .DS_Store
+apps-script/Secret.gs
+apps-script/.clasp.json

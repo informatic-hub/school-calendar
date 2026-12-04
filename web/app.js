@@ -30,7 +30,7 @@ const COURSE = {
 const ramp = (r, brk) => {
   if (!r) return "";
   const a = 0.1 + 0.9 * Math.pow(r, 0.75);
-  return `background:rgba(${brk ? "47,133,90" : "47,95,196"},${a.toFixed(3)})`;
+  return `background:rgba(${brk ? "234,88,12" : "21,128,61"},${a.toFixed(3)})`;
 };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));

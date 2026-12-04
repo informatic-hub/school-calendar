@@ -30,10 +30,10 @@
       <div class="maphead">
         <div class="selects">
           <label>지역 <select id="sido"><option value="">전국</option></select></label>
-          <label>지도 색 <select id="color"><option value="n">등록 인원</option><option value="new">신규 선생님 비율</option><option value="career">평균 교직 연차</option><option value="tenure">이 학교 평균 근무</option></select></label>
+          <label>지도 색 <select id="color"><option value="n">등록 인원</option><option value="new">신규(1년차) 비율</option><option value="low">저경력(3년차 이하) 비율</option><option value="career">평균 교직 연차</option><option value="tenure">이 학교 평균 근무</option></select></label>
         </div>
         <div class="kpis">
-          <span><b id="kT">0</b> 선생님</span><span><b id="kS">0</b> 학교</span><span><b id="kN">-</b> 신규</span>
+          <span><b id="kT">0</b> 선생님</span><span><b id="kS">0</b> 학교</span><span><b id="kN">-</b> 신규</span><span><b id="kL">-</b> 저경력</span>
         </div>
       </div>
       <div id="mapbox" class="mapbox">
@@ -52,6 +52,7 @@
       <h2 id="regTitle">우리 학교 등록하기</h2>
       <div id="mine" class="mine" hidden></div>
       <form id="form" autocomplete="off">
+        <p id="moveHint" class="hint" hidden>새로 옮긴 학교와 전입연도를 고르세요. 임용연도는 그대로 둡니다. 이전 학교는 운영자 시트에만 기록됩니다.</p>
         <label>학교 <input id="q" type="search" placeholder="학교 이름 (예: 당곡고)"></label>
         <div id="list" class="picklist"></div>
         <div id="chosen" class="chosen" hidden></div>
@@ -60,17 +61,24 @@
           <label>이 학교 전입연도 <select id="move"></select></label>
         </div>
         <p id="calc" class="calc"></p>
-        <label id="codeWrap" hidden>모임 코드 <input id="code" type="text" placeholder="커뮤니티에서 안내한 코드"></label>
+        <label>모임 코드 <input id="code" type="text" placeholder="단체방에서 안내한 코드" autocomplete="off"></label>
         <button id="submit" class="go" type="submit">지도에 등록</button>
-        <p id="msg" class="msg"></p>
+        <button id="cancel" class="go ghost" type="button" hidden>취소</button>
       </form>
+      <p id="msg" class="msg"></p>
+      <details id="loadWrap" class="privacy">
+        <summary>다른 기기에서 이미 등록했나요?</summary>
+        <p class="muted">등록할 때 받은 등록 코드와 모임 코드를 넣으면 내 등록을 불러와 고치거나 학교를 옮길 수 있습니다.</p>
+        <div class="loadrow"><input id="tokenIn" type="text" placeholder="등록 코드"><button id="loadBtn" type="button">불러오기</button></div>
+      </details>
       <details class="privacy">
         <summary>어떤 정보가 공개되나요?</summary>
         <ul>
           <li>이름, 이메일, 과목은 받지 않습니다.</li>
           <li>공개되는 값은 학교별 등록 인원과 지역별 집계뿐입니다. 3명 미만인 지역은 경력 통계를 표시하지 않습니다.</li>
           <li>입력한 연도는 운영자만 볼 수 있는 구글 시트에 저장됩니다.</li>
-          <li>등록한 브라우저에서 언제든 고치거나 지울 수 있습니다.</li>
+          <li>등록하면 등록 코드를 드립니다. 이 코드로 다른 기기에서도 고치거나 지울 수 있고, 인사이동이 있으면 직접 학교를 옮길 수 있습니다.</li>
+          <li>등록과 수정에는 커뮤니티 단체방에서 안내한 모임 코드가 필요합니다.</li>
         </ul>
       </details>
     </section>
@@ -78,7 +86,7 @@
 
   <section class="view stats">
     <h2>지역별 교직 경력</h2>
-    <p class="side">교직 연차는 올해에서 임용연도를 빼고 1을 더한 값이고, 근무 연수는 이 학교에서 몇 년째 근무하는지를 나타냅니다. 신규는 임용 <span id="ny">3</span>년 이내입니다.</p>
+    <p class="side">교직 연차는 올해에서 임용연도를 빼고 1을 더한 값이고, 근무 연수는 이 학교에서 몇 년째 근무하는지를 나타냅니다. 교직 연차와 근무 연수는 학년도(3월 시작) 기준입니다. 신규는 교직 1년차, 저경력은 3년차 이하입니다.</p>
     <div class="tablewrap"><table id="sidoTable"></table></div>
     <div class="dists">
       <div><h3>교직 연차</h3><div id="dCareer" class="bars"></div></div>

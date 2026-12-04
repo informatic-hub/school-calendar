@@ -1,5 +1,5 @@
 [hidden]{display:none!important}
-:root{--ink:#1d2433;--sub:#5b6475;--line:#e6e8ee;--bg:#f7f8fa;--card:#fff;--accent:#2f6fde;
+:root{--ink:#1d2433;--sub:#5b6475;--line:#e6e8ee;--bg:#f7f8fa;--card:#fff;--accent:#15803d;
 --exam1:#dbe7fb;--exam2:#a9c4f5;--exam3:#5f8fe6;--exam4:#2f5fc4;--brk:#2f855a}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Pretendard Variable",Pretendard,system-ui,sans-serif;color:var(--ink);background:var(--bg);line-height:1.6}
@@ -61,8 +61,8 @@ tr.mine td{background:#fff8e1}
 .about ul{padding-left:18px;color:var(--sub)}
 .empty{color:var(--sub);padding:24px;text-align:center}
 @media (max-width:720px){.grid{grid-template-columns:40px repeat(31,minmax(0,1fr));gap:2px;font-size:.6rem}.detail ul{columns:1}}
-.legend i.ramp{width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(47,95,196,.1),rgba(47,95,196,1))}
-.grid.brk~.legend i.ramp,.brkmode .legend i.ramp{background:linear-gradient(90deg,rgba(47,133,90,.1),rgba(47,133,90,1))}
+.legend i.ramp{width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,rgba(21,128,61,.1),rgba(21,128,61,1))}
+.grid.brk~.legend i.ramp,.brkmode .legend i.ramp{background:linear-gradient(90deg,rgba(234,88,12,.1),rgba(234,88,12,1))}
 .grid .c.hot{color:#fff;font-weight:600}
 .peaks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .peaks .pk{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 12px;font-size:.86rem;cursor:pointer}
@@ -80,16 +80,16 @@ tr.mine td{background:#fff8e1}
 .ngrid .tot .o{color:var(--accent)}
 
 /* ---------- 디자인 정비 ---------- */
-body{-webkit-font-smoothing:antialiased;background:#f5f7fb no-repeat;
-background-image:radial-gradient(800px 320px at 88% -40px,rgba(31,157,107,.11),transparent 70%),radial-gradient(1000px 380px at 8% -60px,rgba(47,111,222,.13),transparent 70%)}
+body{-webkit-font-smoothing:antialiased;background:#f5f8f6 no-repeat;
+background-image:radial-gradient(800px 320px at 88% -40px,rgba(13,148,136,.10),transparent 70%),radial-gradient(1000px 380px at 8% -60px,rgba(22,163,74,.14),transparent 70%)}
 .top{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(10px);border-bottom:1px solid rgba(220,226,236,.8)}
 .top b a{display:inline-flex;align-items:center;gap:8px;font-weight:700;letter-spacing:-.01em}
-.top b a::before{content:"";width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#5b8def,#2f6fde 55%,#1f9d6b);box-shadow:0 2px 6px rgba(47,111,222,.35)}
+.top b a::before{content:"";width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#4ade80,#16a34a 55%,#0f766e);box-shadow:0 2px 6px rgba(22,163,74,.35)}
 .top nav a{padding:6px 10px;margin-left:4px;border-radius:8px}
-.top nav a:hover{background:#eef2f9;text-decoration:none}
-.top nav a.on{background:#e9f0fd;color:var(--accent)}
+.top nav a:hover{background:#eef6f0;text-decoration:none}
+.top nav a.on{background:#e7f6ec;color:var(--accent)}
 .hero{position:relative;padding:40px 0 26px}
-.hero .eyebrow{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);background:#e9f0fd;border-radius:999px;padding:3px 11px;margin-bottom:10px}
+.hero .eyebrow{display:inline-block;font-size:.8rem;font-weight:700;color:var(--accent);background:#e7f6ec;border-radius:999px;padding:3px 11px;margin-bottom:10px}
 .hero h1{font-size:2.05rem;letter-spacing:-.03em}
 .hero p{font-size:1.02rem}
 .hero .links{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -98,7 +98,7 @@ background-image:radial-gradient(800px 320px at 88% -40px,rgba(31,157,107,.11),t
 .controls,.view{border-color:#e3e8f0;box-shadow:0 1px 2px rgba(20,30,60,.04),0 6px 20px rgba(20,30,60,.04);border-radius:14px}
 .kinds button{transition:all .15s}
 .kinds button.on{background:var(--accent);border-color:var(--accent)}
-.kinds button.on[data-g="break"]{background:#2f855a;border-color:#2f855a}
+.kinds button.on[data-g="break"]{background:#ea580c;border-color:#ea580c}
 .tabs{background:#eaeef5;border-radius:12px;padding:4px;display:inline-flex;gap:2px;margin:4px 0 12px}
 .tabs-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .tabs button{border:0;background:transparent;border-radius:9px;padding:6px 16px;color:var(--sub)}
