@@ -3,9 +3,9 @@
    일정 종류별 파스텔 색은 myschool.js의 KC와 같다. */
 [hidden]{display:none!important}
 :root{
-  --bg:#fafbfc;--card:#fff;--soft:#f3f4f6;
-  --ink:#111827;--sub:#6b7280;--faint:#9ca3af;
-  --line:#e5e7eb;--line2:#f0f1f4;
+  --bg:#f8faf8;--card:#fff;--soft:#f1f4f1;
+  --ink:#19271f;--sub:#5a6a60;--faint:#8a978e;
+  --line:#e1e7e2;--line2:#eef2ee;
   --accent:#3b82f6;--accent-2:#2563eb;--accent-p:#eff6ff;
   --mine:#f5b83d;
   --r-sm:8px;--r-md:12px;--r-lg:16px;
@@ -36,7 +36,7 @@ button,select,input{font:inherit}
 
 /* 첫 화면 */
 .hero{padding:40px 0 22px}
-.hero .eyebrow{display:inline-block;font-size:.78rem;font-weight:600;color:var(--accent-2);background:var(--accent-p);border-radius:999px;padding:3px 11px;margin-bottom:12px}
+.hero .eyebrow{display:inline-block;font-size:.78rem;font-weight:700;color:var(--cc-green,#17432e);background:var(--cc-green-p,#eef5e6);border-radius:999px;padding:3px 11px;margin-bottom:12px}
 .hero h1{font-size:2rem;margin:0 0 8px;letter-spacing:-.03em;font-weight:800}
 .hero p{color:var(--sub);margin:0;max-width:760px;font-size:1rem}
 .hero .links{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
@@ -233,30 +233,42 @@ body.sc-lock{overflow:hidden}
 .sc-muted,.sc-src{color:var(--sub);font-size:.84rem;margin:6px 0 10px}
 .sc-src{margin-top:18px;border-top:1px solid var(--line);padding-top:12px;font-size:.78rem}
 .sc-wait{background:var(--accent-p);border:1px solid #bfdbfe;border-radius:var(--r-md);padding:12px 14px;font-size:.92rem;margin:18px 0}
-.sc-classes{display:flex;gap:22px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:16px 20px}
+.sc-panel{width:min(880px,100%)}
+.sc-eyebrow{color:var(--cc-green,#17432e);background:var(--cc-green-p,#eef5e6)}
+.sc-wait{background:var(--cc-cream,#faf7ef);border-color:#efe7d3}
 .sc-big{display:flex;align-items:baseline;gap:4px}
-.sc-big b{font-size:2.6rem;font-weight:800;letter-spacing:-.04em;line-height:1}
+.sc-big b{font-size:2.4rem;font-weight:850;letter-spacing:-.04em;line-height:1}
 .sc-big span{color:var(--sub);font-weight:600}
-.sc-gbars{flex:1;display:grid;gap:7px}
-.sc-gbars div{display:grid;grid-template-columns:44px 1fr 30px;align-items:center;gap:10px;font-size:.88rem}
-.sc-gbars span{color:var(--sub);font-weight:600}
-.sc-gbars i{height:12px;background:var(--line2);border-radius:6px;overflow:hidden}
-.sc-gbars em{display:block;height:100%;border-radius:6px;opacity:.85}
-.sc-gbars b{text-align:right;font-variant-numeric:tabular-nums}
-.sc-sched .myschool,.sc-sched.myschool{margin:0}
-.sc-tabs{display:inline-flex;background:var(--soft);border-radius:var(--r-md);padding:4px;gap:2px;margin-bottom:6px}
-.sc-tabs button{border:0;background:transparent;border-radius:9px;padding:5px 16px;cursor:pointer;color:var(--sub);font-size:.88rem}
-.sc-tabs button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.1)}
-.sc-grades{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
-.sc-grade{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 14px 10px;border-top:4px solid rgb(var(--g))}
-.sc-grade h4{margin:0 0 10px;font-size:1rem}
-.sc-grade h4 small{font-weight:500;color:var(--sub);font-size:.8rem;margin-left:4px}
-.sc-grade ol{list-style:none;margin:0;padding:0;display:grid;gap:5px}
-.sc-grade li{display:grid;grid-template-columns:minmax(0,1fr) 70px 30px;align-items:center;gap:8px;font-size:.86rem}
-.sc-grade li .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sc-grade li i{height:8px;background:var(--line2);border-radius:4px;overflow:hidden}
-.sc-grade li em{display:block;height:100%;background:rgba(var(--g),.75);border-radius:4px}
-.sc-grade li b{text-align:right;font-variant-numeric:tabular-nums;font-size:.84rem}
-.sc-grade li small{grid-column:1/-1;margin-top:-4px;font-size:.72rem;color:var(--faint)}
-@media (max-width:720px){.sc-panel{padding:22px 16px 16px}.sc-head h2{font-size:1.5rem}.sc-classes{flex-direction:column;align-items:stretch}}
-.sc-grade li.cca{opacity:.5}
+.sc-cls{display:flex;gap:24px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:14px 20px}
+.sc-cls ul{list-style:none;margin:0;padding:0;display:flex;gap:8px;flex-wrap:wrap}
+.sc-cls li{display:flex;align-items:baseline;gap:6px;background:var(--bg);border:1px solid var(--line2);border-radius:10px;padding:6px 12px;font-size:.9rem}
+.sc-cls li span{color:var(--sub);font-weight:600}
+.sc-cls li b{font-size:1.15rem;font-variant-numeric:tabular-nums}
+/* 정보 교육과정: 학년 × 학기 */
+.sc-ig{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.sc-ig-row{display:grid;grid-template-columns:76px repeat(var(--n),minmax(0,1fr));border-top:1px solid var(--line2)}
+.sc-ig-row:first-child{border-top:0}
+.sc-ig-head{background:var(--cc-cream,#faf7ef);font-size:.86rem;font-weight:700;color:var(--ink)}
+.sc-ig-head span{padding:9px 14px}
+.sc-ig-head small{font-weight:500;color:var(--sub);margin-left:4px}
+.sc-gr{padding:14px;font-weight:800;color:var(--cc-green,#17432e);font-size:.95rem}
+.sc-cell{padding:10px 14px;border-left:1px solid var(--line2);display:flex;flex-direction:column;gap:8px;justify-content:center}
+.sc-sub{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:baseline}
+.sc-sub b{font-size:.98rem;letter-spacing:-.01em}
+.sc-sub>span:not(.sc-of){font-weight:700;color:var(--cc-green,#17432e);font-size:.9rem;white-space:nowrap}
+.sc-of{grid-column:1/-1;display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--sub)}
+.sc-of i{flex:0 0 72px;height:7px;border-radius:4px;background:#eef2ee;overflow:hidden}
+.sc-of em{display:block;height:100%;border-radius:4px;background:var(--cc-leaf-2,#a9cd7d)}
+.sc-none{color:var(--faint);font-size:.86rem}
+.sc-foot{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-top:20px}
+.sc-foot .sc-addr{margin:0}
+.sc-cal{font-weight:700;font-size:.9rem;color:var(--cc-green,#17432e)}
+@media (max-width:720px){
+  .sc-panel{padding:22px 16px 16px}.sc-head h2{font-size:1.5rem}
+  .sc-cls{flex-direction:column;align-items:flex-start;gap:10px}
+  .sc-ig-row{grid-template-columns:1fr}
+  .sc-ig-head{display:none}
+  .sc-gr{padding:12px 14px 4px;background:var(--cc-cream,#faf7ef)}
+  .sc-cell{border-left:0;padding:8px 14px 12px}
+  .sc-cell::before{content:attr(data-sem);font-size:.76rem;font-weight:700;color:var(--sub)}
+}

@@ -165,7 +165,7 @@ async function loadMembers() {
     const list = [...d.schools].sort((a, b) => b[5] - a[5] || a[0].localeCompare(b[0], "ko"));
     const strip = $("#memberStrip");
     strip.hidden = false;
-    strip.innerHTML = `<div class="mst-head"><b>함께하는 회원 학교 ${list.length}곳</b><span>학교를 누르면 학년별 학급 수와 교육과정 편성을 볼 수 있습니다.</span></div>`
+    strip.innerHTML = `<div class="mst-head"><b>함께하는 커뮤니티 학교 ${list.length}곳</b><span>학교를 누르면 그 학교의 정보 교육과정과 학급 수를 볼 수 있습니다.</span></div>`
       + `<div class="mst-list">` + list.map(([name, region, kind, , , n], i) =>
         `<button type="button" data-i="${i}" class="${kind === "중" ? "m" : "h"}"><b>${esc(name.replace(/등학교$/, "").replace(/학교$/, ""))}</b><small>${esc(region.split(" ").slice(1).join(" "))}</small>${n > 1 ? `<em>${n}</em>` : ""}</button>`).join("") + `</div>`;
     strip.onclick = (e) => { const b = e.target.closest("button"); if (b) { const s = list[b.dataset.i]; window.SchoolCard.open({ name: s[0], region: s[1] }); } };
@@ -328,7 +328,7 @@ function renderTable(list) {
   for (const s of rows) {
     const mine = state.mine.has(s.code);
     const mem = isMember(s);
-    h += `<tr class="${mine ? "mine" : ""}"><td class="name"><button class="star ${mine ? "on" : ""}" data-code="${s.code}" title="우리 학교로 저장">${mine ? "★" : "☆"}</button>${mem ? `<a class="memlink" data-open="${s.code}" data-name="${esc(s.name)}">${esc(s.name)}</a> <span class="mem">회원</span>` : esc(s.name)} <span class="g">${esc(s.type)}</span></td><td>${esc(s.sigungu)}</td>`;
+    h += `<tr class="${mine ? "mine" : ""}"><td class="name"><button class="star ${mine ? "on" : ""}" data-code="${s.code}" title="우리 학교로 저장">${mine ? "★" : "☆"}</button>${mem ? `<a class="memlink" data-open="${s.code}" data-name="${esc(s.name)}">${esc(s.name)}</a> <span class="mem">커뮤니티</span>` : esc(s.name)} <span class="g">${esc(s.type)}</span></td><td>${esc(s.sigungu)}</td>`;
     cols.forEach((c, i) => {
       const es = (cell.get(`${s.i}:${i}`) || []).sort((a, b) => (a.start < b.start ? -1 : 1));
       h += `<td>` + (es.map((e) => `${md(e.start)}~${md(e.end)}${e.grades && gradesText(e.grades, s.course) ? ` <span class="g">${gradesText(e.grades, s.course)}</span>` : ""}${e.fixed ? ' <span class="fix" title="교사가 정정한 일정">✎</span>' : ""}`).join("<br>") || `<span class="g">-</span>`) + `</td>`;

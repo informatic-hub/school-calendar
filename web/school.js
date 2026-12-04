@@ -1,14 +1,19 @@
-// 회원 학교 정보 창. data/profiles/<학교 코드>.json(나이스 학교기본정보·학급정보·시간표에서 만든 값)을 보여 준다.
-// 학사일정 캘린더(app.js)와 회원 학교 지도(members.js)가 함께 사용한다.
+// 커뮤니티 학교 정보 창. 정보 교육과정을 중심으로 보여 준다.
+// data/profiles/<학교 코드>.json(나이스 학교기본정보·학급정보·시간표에서 만든 값)을 읽는다.
+// 홈(/), 학사일정 캘린더(app.js), 커뮤니티 학교 지도(members.js)가 함께 사용한다.
 (function () {
+  const BASE = document.currentScript ? new URL(".", document.currentScript.src).href : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ALIAS = { "광주광역시": "전남광주통합특별시", "전라남도": "전남광주통합특별시", "강원도": "강원특별자치도", "전라북도": "전북특별자치도" };
-  const GRADE_RGB = ["150,124,230", "64,188,168", "92,164,232", "234,124,150", "238,172,92", "150,124,230"];
+  // 정보 계열 과목. 인공지능 수학처럼 수학 교과는 뺀다(scripts/school_calendar.py의 INFO_SUBJECT와 같다).
+  const INFO = /정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝/, NOT_INFO = /수학|통계|정보통신윤리/;
+  const isInfo = (n) => INFO.test(n) && !NOT_INFO.test(n);
   const cache = {};
-  const json = (url) => (cache[url] ||= fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
-  const ymd = (s) => { const [y, m, d] = s.split("-"); return `${Number(m)}.${Number(d)}`; };
+  const json = (url) => (cache[url] ||= fetch(BASE + url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const md = (s) => { const [, m, d] = s.split("-"); return `${Number(m)}.${Number(d)}`; };
+  const hrs = (h) => +Number(h).toFixed(1);
 
-  let box = null;
+  let box = null, last = null;
   function shell() {
     if (box) return box;
     box = document.createElement("div");
@@ -21,7 +26,7 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !box.hidden) close(); });
     return box;
   }
-  function close() { if (box) { box.hidden = true; document.body.classList.remove("sc-lock"); } }
+  function close() { if (box) { box.hidden = true; document.body.classList.remove("sc-lock"); if (last) last.focus?.(); } }
 
   async function codeOf(q) {
     if (q.code) return q.code;
@@ -30,62 +35,64 @@
     const sido = ALIAS[s] || s, sg = rest.join(" ");
     const hit = idx.find((x) => x.name === q.name && (ALIAS[x.sido] || x.sido) === sido && (!sg || x.sigungu === sg))
       || idx.find((x) => x.name === q.name);
-    return hit?.code || null;
+    if (hit) return hit.code;
+    // 목록에 아직 없으면 학사일정 데이터에서 학교 코드를 찾는다
+    try { const f = await window.MySchool?.find({ school: q.name, region: q.region }); return f?.code || null; } catch (e) { return null; }
   }
 
   function classesHtml(p) {
-    const gs = Object.keys(p.classes).sort();
+    const gs = Object.keys(p.classes || {}).sort();
     if (!gs.length) return `<p class="sc-muted">나이스에 올해 학급 정보가 아직 없습니다.</p>`;
-    const total = gs.reduce((a, g) => a + p.classes[g], 0), max = Math.max(...gs.map((g) => p.classes[g]));
+    const total = gs.reduce((a, g) => a + p.classes[g], 0);
     const depts = Object.keys(p.depts || {}).filter((d) => d !== "일반학과");
-    return `<div class="sc-classes"><div class="sc-big"><b>${total}</b><span>학급</span></div><div class="sc-gbars">`
-      + gs.map((g, i) => `<div><span>${g}학년</span><i><em style="width:${(p.classes[g] / max) * 100}%;background:rgb(${GRADE_RGB[i]})"></em></i><b>${p.classes[g]}</b></div>`).join("")
-      + `</div></div>` + (depts.length ? `<p class="sc-muted">학과: ${depts.map((d) => `${esc(d)} ${p.depts[d]}학급`).join(", ")}</p>` : "");
+    return `<div class="sc-cls"><div class="sc-big"><b>${total}</b><span>학급</span></div><ul>`
+      + gs.map((g) => `<li><span>${g}학년</span><b>${p.classes[g]}</b></li>`).join("") + `</ul></div>`
+      + (depts.length ? `<p class="sc-muted">학과: ${depts.map((d) => `${esc(d)} ${p.depts[d]}학급`).join(", ")}</p>` : "");
   }
 
-  function curriculumHtml(p, sem) {
+  // 학년 × 학기 표. 칸마다 정보 계열 과목, 주당 시간, 듣는 반 수
+  function infoHtml(p) {
     const sems = Object.keys(p.curriculum || {}).sort();
-    if (!sems.length) return `<p class="sc-muted">나이스에 시간표가 아직 올라오지 않았습니다.</p>`;
-    sem = sems.includes(sem) ? sem : sems[sems.length - 1];
-    const c = p.curriculum[sem];
-    const [a, b] = c.week.split("~");
-    const tabs = sems.length > 1 ? `<div class="sc-tabs">` + sems.map((s) => `<button type="button" data-sem="${s}" class="${s === sem ? "on" : ""}">${s}학기</button>`).join("") + `</div>` : "";
-    const gs = Object.keys(c.grades).sort();
-    const cols = gs.map((g, i) => {
-      const x = c.grades[g], rgb = GRADE_RGB[i];
-      const max = Math.max(1, ...x.subjects.map((t) => t[1]));
-      return `<section class="sc-grade" style="--g:${rgb}"><h4>${g}학년 <small>${x.classes}학급 · 주 ${x.periods}시간</small></h4><ol>`
-        + x.subjects.map(([name, h, n]) => `<li${/자율|자치|동아리|봉사|진로활동/.test(name) ? ' class="cca"' : ""}><span class="nm">${esc(name)}</span><i><em style="width:${(h / max) * 100}%"></em></i><b>${h}</b>${n < x.classes ? `<small>${n}/${x.classes}반</small>` : ""}</li>`).join("")
-        + `</ol></section>`;
-    }).join("");
-    return tabs + `<p class="sc-muted">${p.year}학년도 ${sem}학기 나이스 시간표 ${ymd(a)}~${ymd(b)} 한 주를 기준으로 계산했습니다. 숫자는 그 과목을 듣는 반의 주당 시간(반마다 다르면 평균)이고, 일부 반만 듣는 선택 과목은 반 수를 함께 적었습니다. 창의적 체험활동은 아래쪽에 흐리게 표시합니다.</p><div class="sc-grades">${cols}</div>`;
+    if (!sems.length) return `<p class="sc-wait">나이스에 올해 시간표가 아직 올라오지 않았습니다.</p>`;
+    const grades = [...new Set(sems.flatMap((s) => Object.keys(p.curriculum[s].grades)))].sort();
+    const any = sems.some((s) => Object.values(p.curriculum[s].grades).some((x) => x.subjects.some(([n]) => isInfo(n))));
+    const head = `<div class="sc-ig-row sc-ig-head"><span></span>${sems.map((s) => { const [a, b] = p.curriculum[s].week.split("~"); return `<span>${s}학기 <small>${md(a)}~${md(b)} 기준</small></span>`; }).join("")}</div>`;
+    const rows = grades.map((g) => `<div class="sc-ig-row"><span class="sc-gr">${g}학년</span>` + sems.map((s) => {
+      const x = p.curriculum[s].grades[g];
+      if (!x) return `<div class="sc-cell" data-sem="${s}학기"><span class="sc-none">시간표 없음</span></div>`;
+      const subs = x.subjects.filter(([n]) => isInfo(n));
+      if (!subs.length) return `<div class="sc-cell" data-sem="${s}학기"><span class="sc-none">정보 계열 과목 없음</span></div>`;
+      return `<div class="sc-cell" data-sem="${s}학기">` + subs.map(([n, h, k]) => `<div class="sc-sub"><b>${esc(n)}</b><span>주 ${hrs(h)}시간</span>`
+        + `<span class="sc-of"><i><em style="width:${Math.round((k / x.classes) * 100)}%"></em></i>${k < x.classes ? `${x.classes}반 중 ${k}반` : `모든 반(${x.classes}반)`}</span></div>`).join("") + `</div>`;
+    }).join("") + `</div>`).join("");
+    return `<div class="sc-ig" style="--n:${sems.length}">${head}${rows}</div>`
+      + (any ? "" : `<p class="sc-muted">기준 주의 시간표에서 정보 계열 과목을 찾지 못했습니다. 다른 학년도나 학기에 편성되어 있을 수 있습니다.</p>`)
+      + `<p class="sc-muted">${p.year}학년도 나이스 시간표에서 학기별로 휴일과 학교 행사가 없는 한 주의 시간표를 기준으로 계산했습니다. 주당 시간은 그 과목을 듣는 반의 평균입니다. 여러 반 학생이 섞여 듣는 선택 과목은 반 수가 실제와 다를 수 있습니다.</p>`;
   }
 
   async function open(q) {
+    last = document.activeElement;
     const el = shell();
     const body = el.querySelector(".sc-body");
     el.hidden = false; document.body.classList.add("sc-lock");
     body.innerHTML = `<p class="sc-muted">학교 정보를 불러오는 중입니다.</p>`;
-    let p = null;
-    try { const code = await codeOf(q); if (code) p = await json(`data/profiles/${code}.json`); } catch (e) { /* 아래에서 안내 */ }
+    el.querySelector(".sc-x").focus();
+    let p = null, code = null;
+    try { code = await codeOf(q); if (code) p = await json(`data/profiles/${code}.json`); } catch (e) { /* 아래에서 안내 */ }
     if (!p) {
-      body.innerHTML = `<header class="sc-head"><span class="sc-eyebrow">회원 학교</span><h2>${esc(q.name || "")}</h2><p class="sc-addr">${esc(q.region || "")}</p></header>`
-        + `<p class="sc-wait">이 학교의 학급·교육과정 정보를 준비하고 있습니다. 회원 학교 정보는 3시간마다 나이스에서 새로 받습니다.</p><div class="sc-sched"></div>`;
-      if (window.MySchool && q.name) window.MySchool.render(body.querySelector(".sc-sched"), { member: { school: q.name, region: q.region }, link: true });
+      body.innerHTML = `<header class="sc-head"><span class="sc-eyebrow">커뮤니티 학교</span><h2>${esc(q.name || "")}</h2><p class="sc-addr">${esc(q.region || "")}</p></header>`
+        + `<p class="sc-wait">이 학교의 학급 수와 정보 교육과정을 준비하고 있습니다. 커뮤니티 학교 정보는 나이스에서 3시간마다 새로 받습니다.</p>`;
       return;
     }
-    const i = p.info, tags = [i.found, i.coedu, i.type, i.track].filter(Boolean);
-    const region = q.region || `${p.office}`;
-    body.innerHTML = `<header class="sc-head"><span class="sc-eyebrow">회원 학교 · ${p.year}학년도</span><h2>${esc(p.name)}</h2>`
-      + `<div class="sc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div>`
-      + `<p class="sc-addr">${esc(i.address)}${i.homepage ? ` · <a href="${esc(/^https?:/.test(i.homepage) ? i.homepage : "http://" + i.homepage)}" target="_blank" rel="noopener">홈페이지</a>` : ""}</p></header>`
-      + `<h3>학년별 학급 수</h3>${classesHtml(p)}`
-      + `<h3>학사일정</h3><div class="sc-sched"></div>`
-      + `<h3>학년별 교육과정 편성</h3><div class="sc-cur">${curriculumHtml(p)}</div>`
-      + `<p class="sc-src">출처: 나이스 교육정보 개방 포털(학교기본정보, 학급정보, 시간표, 학사일정) · ${esc(p.updated)} 갱신</p>`;
-    const cur = body.querySelector(".sc-cur");
-    cur.onclick = (e) => { const s = e.target.dataset.sem; if (s) cur.innerHTML = curriculumHtml(p, s); };
-    if (window.MySchool) window.MySchool.render(body.querySelector(".sc-sched"), { member: { school: p.name, region: q.region || "" }, year: String(p.year), link: true, code: p.code, office: p.office });
+    const i = p.info || {}, tags = [i.found, i.coedu, i.type, i.track].filter(Boolean);
+    const [s0, ...sg] = String(q.region || "").split(" ");
+    body.innerHTML = `<header class="sc-head"><span class="sc-eyebrow">커뮤니티 학교 · ${p.year}학년도</span><h2>${esc(p.name)}</h2>`
+      + `<div class="sc-tags">${tags.map((t) => `<span>${esc(t)}</span>`).join("")}</div></header>`
+      + `<h3>정보 교육과정</h3>${infoHtml(p)}`
+      + `<h3>학급 수</h3>${classesHtml(p)}`
+      + `<div class="sc-foot"><p class="sc-addr">${esc(i.address || [s0, ...sg].join(" "))}${i.homepage ? ` · <a href="${esc(/^https?:/.test(i.homepage) ? i.homepage : "http://" + i.homepage)}" target="_blank" rel="noopener">학교 홈페이지</a>` : ""}</p>`
+      + `<a class="sc-cal" href="${BASE}?y=${p.year}&o=${p.office}&v=schools">이 학교 학사일정 보기 →</a></div>`
+      + `<p class="sc-src">출처: 나이스 교육정보 개방 포털(학교기본정보, 학급정보, 시간표) · ${esc(p.updated)} 갱신</p>`;
   }
 
   window.SchoolCard = { open, close };

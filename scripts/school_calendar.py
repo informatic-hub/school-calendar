@@ -655,6 +655,38 @@ def cmd_profiles(a) -> int:
     return 0
 
 
+# 정보 계열 과목: 정보, 인공지능 기초, 데이터 과학, 프로그래밍, 소프트웨어와 생활 등. 인공지능 수학처럼 수학 교과는 뺀다.
+INFO_SUBJECT = re.compile(r"정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝")
+NOT_INFO = re.compile(r"수학|통계|정보통신윤리")
+
+
+def info_of(p: dict) -> dict:
+    """학기 → 학년 → [[과목, 주당 시간, 듣는 반 수, 그 학년 학급 수]] (정보 계열만)"""
+    out = {}
+    for sem, c in (p.get("curriculum") or {}).items():
+        for g, x in c["grades"].items():
+            subs = [[n, h, k, x["classes"]] for n, h, k in x["subjects"] if INFO_SUBJECT.search(n) and not NOT_INFO.search(n)]
+            if subs:
+                out.setdefault(sem, {})[g] = subs
+    return out
+
+
+def info_summary() -> list[dict]:
+    """회원 학교 전체의 정보 교육과정 요약(대시보드가 사용한다)"""
+    idx = PROFILES / "index.json"
+    rows = json.loads(idx.read_text(encoding="utf-8")) if idx.exists() else []
+    out = []
+    for r in rows:
+        f = PROFILES / f"{r['code']}.json"
+        if not f.exists():
+            continue
+        p = json.loads(f.read_text(encoding="utf-8"))
+        out.append({"code": p["code"], "name": p["name"], "sido": r.get("sido", ""), "sigungu": r.get("sigungu", ""),
+                    "course": p["course"], "year": p["year"], "classes": p["classes"], "info": info_of(p),
+                    "weeks": {s: c["week"] for s, c in (p.get("curriculum") or {}).items()}, "updated": p.get("updated", "")})
+    return out
+
+
 # ---------------- site ----------------
 def cmd_site(a) -> int:
     out = Path(a.out)
@@ -691,6 +723,8 @@ def cmd_site(a) -> int:
     (out / "data" / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
     if PROFILES.exists():
         shutil.copytree(PROFILES, out / "data" / "profiles", dirs_exist_ok=True)
+        (out / "data" / "profiles" / "info.json").write_text(json.dumps(info_summary(), ensure_ascii=False, separators=(",", ":")),
+                                                             encoding="utf-8")
     (out / ".nojekyll").write_text("", encoding="utf-8")
     print(f"생성 완료: {out} (학년도 {', '.join(map(str, index['years']))})")
     return 0

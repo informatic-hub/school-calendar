@@ -21,8 +21,10 @@
   const today = () => { const t = new Date(); return new Date(t.getFullYear(), t.getMonth(), t.getDate()); };
   const curYear = () => { const t = new Date(); return t.getMonth() >= 2 ? t.getFullYear() : t.getFullYear() - 1; };
 
+  // 데이터 경로는 이 스크립트 위치를 기준으로 한다(홈 화면 /에서 불러도 /school-calendar/data/를 읽게).
+  const BASE = document.currentScript ? new URL(".", document.currentScript.src).href : "";
   const cache = {};
-  const json = (url) => (cache[url] ||= fetch(url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  const json = (url) => (cache[url] ||= fetch(BASE + url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
 
   function member() {
     try { return JSON.parse(localStorage.getItem("member") || "null"); } catch (e) { return null; }
@@ -130,7 +132,7 @@
       return `<li style="--p:${c.pastel};--k:rgb(${c.rgb});--ink:${c.ink}"${cls ? ` class="${cls}"` : ""}><i></i><b>${esc(title(e))}</b>`
         + `<span>${md(e.start)} ~ ${md(e.end)}</span>${gtext(e.grades) ? `<small>${gtext(e.grades)}</small>` : ""}${e.fixed ? '<small title="교사가 정정한 일정">✎</small>' : ""}</li>`;
     }).join("");
-    const link = opts.link ? `<a class="ms-link" href="./?y=${info.year}&o=${info.office}&v=schools">학사일정 캘린더에서 보기 →</a>` : "";
+    const link = opts.link ? `<a class="ms-link" href="${BASE}?y=${info.year}&o=${info.office}&v=schools">학사일정 캘린더에서 보기 →</a>` : "";
     el.innerHTML = `<div class="ms-body">${ring(info, nx)}`
       + `<div class="ms-side"><span class="ms-eyebrow">우리 학교 학사일정 · ${info.year}학년도</span>`
       + `<h3>${esc(info.name)}</h3><p class="ms-where">${esc(String(m.region || info.sigungu))}</p>`
@@ -140,5 +142,5 @@
     return info;
   }
 
-  window.MySchool = { KC, member, find, render };
+  window.MySchool = { KC, member, find, render, BASE };
 })();

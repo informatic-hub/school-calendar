@@ -3,7 +3,7 @@
  *
  * 저장: 이 스크립트가 붙은 구글 시트의 'members' 탭(관리자만 볼 수 있음).
  * 공개: doGet은 집계만 돌려준다. 이름은 받지 않고, 학교별 인원수와
- *       시도별 통계(3명 이상인 시도만)만 내보낸다. 토큰과 연도 원자료는 내보내지 않는다.
+ *       시도별 통계(3명 이상인 시도만)만 내보낸다. 등록 번호와 연도 원자료는 내보내지 않는다.
  *
  * 모임 코드: 등록·수정·학교 옮기기·삭제·불러오기에는 모임 코드가 필요하다.
  *   스크립트 속성 JOIN_CODE에 넣거나, 저장소에 올리지 않는 Secret.gs에
@@ -14,7 +14,8 @@
  *********************************************************************************/
 
 const SHEET = 'members';
-const HEAD = ['시각', '토큰', '학교', '지역', '학교급', '위도', '경도', '시도', '임용연도', '전입연도', '이전 학교 기록'];
+// 2번 열은 등록 번호(0부터, 화면에는 네 자리 0001로 표시). 번호가 곧 자기 등록을 고칠 때 쓰는 코드다.
+const HEAD = ['시각', '번호', '학교', '지역', '학교급', '위도', '경도', '시도', '임용연도', '전입연도', '이전 학교 기록', '시도 순서', '학교급 순서', '처음 등록', '가입 시도', '가입 학교급'];
 const MIN_CELL = 3;   // 이보다 적은 시도는 연수 통계를 숨긴다
 const NEW_YEARS = 1;  // 신규: 교직 1년차
 const LOW_YEARS = 3;  // 저경력: 교직 3년차 이하
@@ -26,8 +27,8 @@ function sheet_() {
     sh = ss.insertSheet(SHEET);
     sh.appendRow(HEAD);
     sh.setFrozenRows(1);
-  } else if (sh.getLastColumn() < HEAD.length) {
-    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);   // 열이 늘면 머리글만 다시 쓴다
+  } else if (sh.getLastColumn() < HEAD.length || sh.getRange(1, 2).getValue() !== HEAD[1]) {
+    sh.getRange(1, 1, 1, HEAD.length).setValues([HEAD]);   // 열이 늘거나 바뀌면 머리글만 다시 쓴다
   }
   return sh;
 }
@@ -55,11 +56,43 @@ function rows_(sh) {
   return n > 0 ? sh.getRange(2, 1, n, HEAD.length).getValues() : [];
 }
 
-function record_(r) {
-  return { school: r[2], region: r[3], kind: r[4], lat: Number(r[5]), lng: Number(r[6]), hire: Number(r[8]), move: Number(r[9]), history: String(r[10] || '') };
+const pad4_ = (n) => ('000' + n).slice(-4);
+const noOf_ = (r) => (r[1] === '' || r[1] === null ? -1 : Number(r[1]));
+const day_ = (v) => (v instanceof Date ? Utilities.formatDate(v, 'Asia/Seoul', 'yyyy-MM-dd') : '');
+
+// 0번은 운영자 자리다. 운영자 링크(#founder)로 들어온 가입만 0번을 받고, 나머지는 1번부터 받는다.
+// 지운 번호는 다시 쓰지 않는다(LAST_NO에 마지막으로 준 번호를 둔다).
+function nextNo_(all) {
+  const p = PropertiesService.getScriptProperties().getProperty('LAST_NO');
+  return Math.max(0, Number(p || 0), ...all.map(noOf_)) + 1;
+}
+// 번호 체계 정리(한 번만): 시험 등록으로 남은 번호·순서 기록을 시트가 비어 있을 때 지운다.
+function migrate_(all) {
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('NUMBERING_V4')) return;
+  if (!all.some((r) => r[2])) {
+    Object.keys(props.getProperties()).forEach((k) => { if (k === 'LAST_NO' || /^(SIDO|KIND)_N:/.test(k)) props.deleteProperty(k); });
+  }
+  props.setProperty('NUMBERING_V4', '1');
+}
+// 지역·학교급 가입 순서. 탈퇴나 전근이 있어도 줄지 않는 누적 카운터다.
+function bump_(key) {
+  const props = PropertiesService.getScriptProperties();
+  const n = Number(props.getProperty(key) || 0) + 1;
+  props.setProperty(key, String(n));
+  return n;
 }
 
-// 등록·수정·학교 옮기기·삭제·불러오기 (POST, 본문은 JSON 문자열)
+function record_(r) {
+  return {
+    no: pad4_(noOf_(r)), school: r[2], region: r[3], kind: r[4], lat: Number(r[5]), lng: Number(r[6]), sido: r[7],
+    hire: Number(r[8]), move: Number(r[9]), history: String(r[10] || ''),
+    sidoRank: Number(r[11]) || 0, kindRank: Number(r[12]) || 0, joined: day_(r[13]) || day_(r[0]),
+    joinSido: r[14] || r[7], joinKind: r[15] || r[4],
+  };
+}
+
+// 등록·수정·학교 옮기기·삭제·불러오기·찾기 (POST, 본문은 JSON 문자열)
 const ACTIONS = ['save', 'move', 'load', 'delete', 'find'];
 const RATE_PER_MIN = 300;   // 단체방 안내 직후 몰려도 정상 회원이 막히지 않을 정도
 
@@ -82,30 +115,34 @@ function doPost(e) {
   try {
     const sh = sheet_();
     const all = rows_(sh);
+    migrate_(all);
 
-    // 내 등록 찾기: 모임 코드를 아는 회원은 서로 믿고 학교별 등록을 고를 수 있다.
+    // 내 번호 찾기: 모임 코드를 아는 회원은 서로 믿고 학교별 등록을 고를 수 있다.
     // 이름은 없으므로 임용연도·전입연도·등록일로 자기 등록을 알아본다.
     if (d.action === 'find') {
       const fs = String(d.school || ''), fr = String(d.region || '');
-      const list = all.filter((r) => r[2] === fs && r[3] === fr).map((r) => ({
-        token: String(r[1]), hire: Number(r[8]), move: Number(r[9]),
-        at: r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Seoul', 'yyyy-MM-dd') : '',
+      const list = all.filter((r) => r[2] === fs && r[3] === fr && noOf_(r) >= 0).map((r) => ({
+        no: pad4_(noOf_(r)), hire: Number(r[8]), move: Number(r[9]), at: day_(r[13]) || day_(r[0]),
       }));
       return out_({ ok: true, list: list });
     }
 
-    const token = String(d.token || '').trim();
-    if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return out_({ ok: false, error: '등록 정보가 올바르지 않습니다. 새로고침 후 다시 시도해 주세요.' });
+    // 번호: 네 자리 숫자. 없으면 새 등록이다(save만 허용).
+    const raw = String(d.no === undefined || d.no === null ? '' : d.no).trim();
+    if (raw && !/^\d{1,4}$/.test(raw)) return out_({ ok: false, error: '등록 번호는 네 자리 숫자입니다.' });
+    const no = raw ? Number(raw) : -1;
     let at = -1;
-    for (let i = 0; i < all.length; i++) if (all[i][1] === token) { at = i; break; }
+    if (no >= 0) for (let i = 0; i < all.length; i++) if (noOf_(all[i]) === no) { at = i; break; }
+    if (no >= 0 && at < 0) return out_({ ok: false, error: pad4_(no) + '번으로 등록된 내용이 없습니다.' });
 
     if (d.action === 'load') {
-      if (at < 0) return out_({ ok: false, error: '이 등록 코드로 등록된 내용이 없습니다.' });
+      if (at < 0) return out_({ ok: false, error: '등록 번호를 입력해 주세요.' });
       return out_({ ok: true, record: record_(all[at]) });
     }
     if (d.action === 'delete') {
-      if (at >= 0) sh.deleteRow(at + 2);
-      return out_({ ok: true, deleted: at >= 0 });
+      if (at < 0) return out_({ ok: false, error: '등록 번호를 입력해 주세요.' });
+      sh.deleteRow(at + 2);
+      return out_({ ok: true, deleted: true });
     }
 
     const y = schoolYear_();
@@ -121,21 +158,34 @@ function doPost(e) {
     if (!(hire >= 1970 && hire <= y)) return out_({ ok: false, error: '임용연도를 확인해 주세요.' });
     if (!(move >= hire && move <= y)) return out_({ ok: false, error: '전입연도는 임용연도와 올해 사이여야 합니다.' });
 
-    let history = at >= 0 ? String(all[at][10] || '') : '';
-    if (d.action === 'move') {
-      if (at < 0) return out_({ ok: false, error: '먼저 등록해 주세요.' });
-      const old = all[at];
-      if (old[2] === school && old[3] === region) return out_({ ok: false, error: '지금 등록된 학교와 같습니다.' });
-      // 이전 학교 기록: 학교|지역|전입연도|떠난 학년도 를 ; 로 이어 붙인다
-      history = (history ? history + ';' : '') + [old[2], old[3], old[9], move].join('|');
-      history = history.slice(-500);
-    }
     const sido = region.split(' ')[0];
-    const row = [new Date(), token, school, region, kind, lat, lng, sido, hire, move, history];
-    if (at >= 0) sh.getRange(at + 2, 1, 1, HEAD.length).setValues([row]);
-    else sh.appendRow(row);
+    const now = new Date();
+    let row;
+    if (at >= 0) {
+      const old = all[at];
+      let history = String(old[10] || '');
+      if (d.action === 'move') {
+        if (old[2] === school && old[3] === region) return out_({ ok: false, error: '지금 등록된 학교와 같습니다.' });
+        // 이전 학교 기록: 학교|지역|전입연도|떠난 학년도 를 ; 로 이어 붙인다
+        history = ((history ? history + ';' : '') + [old[2], old[3], old[9], move].join('|')).slice(-500);
+      }
+      // 번호와 처음 등록할 때의 순서는 그대로 둔다
+      row = [now, no, school, region, kind, lat, lng, sido, hire, move, history, old[11], old[12], old[13] || old[0], old[14] || old[7], old[15] || old[4]];
+      sh.getRange(at + 2, 1, 1, HEAD.length).setValues([row]);
+    } else {
+      if (d.action === 'move') return out_({ ok: false, error: '먼저 등록해 주세요.' });
+      const zero = d.founder === true && !all.some((r) => noOf_(r) === 0);
+      const n = zero ? 0 : nextNo_(all);
+      if (n > 9999) return out_({ ok: false, error: '가입 번호가 모두 발급되었습니다. 운영자에게 알려 주세요.' });
+      // 지역·학교급 순서는 운영자(0번)를 빼고 센다. 운영자 자신은 0으로 둔다.
+      const sidoRank = n === 0 ? 0 : bump_('SIDO_N:' + sido);
+      const kindRank = n === 0 ? 0 : bump_('KIND_N:' + kind);
+      row = [now, n, school, region, kind, lat, lng, sido, hire, move, '', sidoRank, kindRank, now, sido, kind];
+      sh.appendRow(row);
+      if (n > 0) PropertiesService.getScriptProperties().setProperty('LAST_NO', String(n));
+    }
     SpreadsheetApp.flush();
-    return out_({ ok: true, updated: at >= 0 });
+    return out_({ ok: true, updated: at >= 0, record: record_(row), total: all.length + (at >= 0 ? 0 : 1) });
   } catch (err) {
     return out_({ ok: false, error: '저장하지 못했습니다.' });
   } finally {
@@ -150,8 +200,13 @@ function doGet(e) {
   const career = [0, 0, 0, 0, 0, 0], tenure = [0, 0, 0, 0, 0];   // 전국 분포(구간별 인원)
   const cBin = (n) => (n <= 1 ? 0 : n <= 3 ? 1 : n <= 10 ? 2 : n <= 20 ? 3 : n <= 30 ? 4 : 5);
   let total = 0, newTotal = 0, lowTotal = 0, moved = 0;
-  rows_(sheet_()).forEach((r) => {
+  const kinds = { 중: 0, 고: 0 }, joins = [];
+  const all = rows_(sheet_());
+  migrate_(all);
+  all.forEach((r) => {
     if (!r[2]) return;
+    if (kinds[r[4]] !== undefined) kinds[r[4]]++;
+    joins.push([day_(r[13]) || day_(r[0]), r[7], r[4]]);   // 최근 가입: 날짜·시도·학교급만(번호와 학교는 내보내지 않는다)
     const key = r[2] + '|' + r[3];
     if (!schools[key]) schools[key] = [r[2], r[3], r[4], Number(r[5]), Number(r[6]), 0];
     schools[key][5]++;
@@ -176,6 +231,9 @@ function doGet(e) {
     year: y,
     needCode: !!joinCode_(),
     total: total,
+    next: nextNo_(all),
+    kinds: kinds,
+    recent: joins.slice(-8).reverse(),
     newTotal: big ? newTotal : null,
     lowTotal: big ? lowTotal : null,
     moved: big ? moved : null,

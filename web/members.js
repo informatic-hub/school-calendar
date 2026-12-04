@@ -22,7 +22,10 @@ const ALIAS = { "광주광역시": "전남광주통합특별시", "전라남도"
 const sidoOf = (region) => { const s = String(region).split(" ")[0]; return ALIAS[s] || s; };
 const short = (full) => (SIDO.find((x) => x[0] === full) || [, full])[1];
 
-const st = { color: "n", dist: [], nat: null, view: null, sel: "", schools: [], data: null, mine: JSON.parse(localStorage.getItem("member") || "null"), pick: null };
+// 내 등록: 가입 번호(no)가 있는 기록만 쓴다(번호 도입 전에 저장된 기록은 버린다).
+const saved = (() => { try { const m = JSON.parse(localStorage.getItem("member") || "null"); return m && m.no != null ? m : null; } catch (e) { return null; } })();
+if (!saved) localStorage.removeItem("member");
+const st = { color: "n", dist: [], nat: null, view: null, sel: "", schools: [], data: null, mine: DEMO ? null : saved, pick: null };
 const cv = $("#map"), ctx = cv.getContext("2d"), box = $("#mapbox"), pinsEl = $("#pins");
 
 // ---------- 지도 ----------
@@ -324,30 +327,49 @@ function choose(s) {
 $("#hire").addEventListener("change", calc);
 $("#move").addEventListener("change", calc);
 
-function token() {
-  const a = new Uint8Array(15); crypto.getRandomValues(a);
-  return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
 async function post(body) {
   const code = $("#code").value.trim();
   if (!code) throw new Error("모임 코드를 넣어 주세요. 커뮤니티 단체방에서 안내한 코드입니다.");
   localStorage.setItem("joincode", code);
-  if (DEMO) return { ok: true, demo: true };
+  if (DEMO) return demoReply(body);
   const r = await fetch(API, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ ...body, code }) });
   const d = await r.json();
   if (!d.ok) throw new Error(d.error || "처리하지 못했습니다.");
   return d;
 }
+// 예시 화면: 서버 대신 같은 모양의 답을 만든다
+function demoReply(b) {
+  if (b.action === "save" || b.action === "move") {
+    const sido = sidoOf(b.region);
+    return { ok: true, demo: true, updated: b.no != null, record: { ...b, sido, no: b.no ?? "0027", sidoRank: st.mine?.sidoRank || 5, kindRank: st.mine?.kindRank || 18, joined: st.mine?.joined || new Date().toISOString().slice(0, 10) } };
+  }
+  if (b.action === "load") throw new Error("예시 화면에서는 불러올 수 없습니다.");
+  return { ok: true, demo: true };
+}
+function remember(rec) {
+  st.mine = { no: rec.no, school: rec.school, region: rec.region, kind: rec.kind, lat: rec.lat, lng: rec.lng, hire: rec.hire, move: rec.move,
+    sido: rec.sido || sidoOf(rec.region), sidoRank: rec.sidoRank, kindRank: rec.kindRank, joined: rec.joined,
+    joinSido: rec.joinSido || rec.sido || sidoOf(rec.region), joinKind: rec.joinKind || rec.kind };
+  if (!DEMO) localStorage.setItem("member", JSON.stringify(st.mine));   // 예시 화면의 가짜 번호는 저장하지 않는다
+  window.CommunityHeader?.refresh();
+}
+function forget() {
+  st.mine = null;
+  if (!DEMO) localStorage.removeItem("member");
+  window.CommunityHeader?.refresh();
+}
+// 카드는 가입할 때의 지역·학교급으로 그린다(학교를 옮겨도 그대로)
+const cardOf = (m) => ({ no: m.no, sido: m.joinSido || m.sido || sidoOf(m.region), kind: m.joinKind || m.kind, sidoRank: m.sidoRank, kindRank: m.kindRank, joined: m.joined });
 function setMode(mode) {
   st.mode = mode;
   const m = st.mine;
   $("#form").hidden = mode === "view";
   $("#mine").hidden = !m || mode !== "view";
   $("#loadWrap").hidden = !!m || mode !== "new";
-  $("#regTitle").textContent = { new: "우리 학교 등록하기", edit: "내 등록 고치기", move: "학교 옮기기", view: "내 등록" }[mode];
+  $("#regTitle").textContent = { new: "가입하기", edit: "내 등록 고치기", move: "학교 옮기기", view: "내 등록" }[mode];
   $("#hire").disabled = mode === "move";
   $("#moveHint").hidden = mode !== "move";
-  $("#submit").textContent = { new: "지도에 등록", edit: "고친 내용 저장", move: "새 학교로 옮기기" }[mode] || "";
+  $("#submit").textContent = { new: "가입하고 번호 받기", edit: "고친 내용 저장", move: "새 학교로 옮기기" }[mode] || "";
   $("#cancel").hidden = mode === "new";
   st.pick = null; $("#chosen").hidden = true; $("#q").parentElement.hidden = false; $("#q").value = ""; $("#list").innerHTML = "";
   if (mode === "edit") { choose([m.school, m.region, m.lat, m.lng, m.kind]); $("#hire").value = m.hire; $("#move").value = m.move; }
@@ -360,25 +382,42 @@ $("#form").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!calc()) return say("err", "학교, 임용연도, 전입연도를 모두 골라 주세요.");
   const s = st.pick;
-  if (!st.mine && !sessionStorage.getItem("pendingToken")) sessionStorage.setItem("pendingToken", token());
-  const rec = { token: st.mine?.token || sessionStorage.getItem("pendingToken"), school: s[0], region: s[1], kind: s[4], lat: s[2], lng: s[3], hire: +$("#hire").value, move: +$("#move").value };
+  const rec = { school: s[0], region: s[1], kind: s[4], lat: s[2], lng: s[3], hire: +$("#hire").value, move: +$("#move").value };
+  if (st.mine) rec.no = st.mine.no;
+  else if (sessionStorage.getItem("founder")) rec.founder = true;   // 운영자 링크(#founder)로 들어온 첫 가입만 0번
   if (st.mode === "move" && st.mine && rec.school === st.mine.school && rec.region === st.mine.region) return say("err", "지금 등록된 학교와 같습니다. 새 학교를 골라 주세요.");
   $("#submit").disabled = true; say("", "저장하는 중입니다.");
   try {
     const r = await post({ action: st.mode === "move" ? "move" : "save", ...rec });
-    const wasNew = !st.mine;
-    st.mine = rec; localStorage.setItem("member", JSON.stringify(rec)); sessionStorage.removeItem("pendingToken");
-    window.MySchool.render($("#myschool"), { link: true });
+    const wasNew = !r.updated;
+    remember(r.record);
     say("ok", r.demo ? "예시 화면이라 서버에는 저장되지 않았습니다. 지도에는 표시해 두었습니다."
-      : st.mode === "move" ? "새 학교로 옮겼습니다. 이전 학교 기록은 운영자 시트에만 남습니다." : wasNew ? "등록했습니다. 감사합니다." : "고친 내용을 저장했습니다.");
-    setMode("view"); await refresh();
+      : st.mode === "move" ? "새 학교로 옮겼습니다. 가입 번호는 그대로입니다." : wasNew ? `가입했습니다. 가입 번호는 ${st.mine.no}입니다.` : "고친 내용을 저장했습니다.");
+    setMode("view");
+    if (wasNew) window.WelcomeCard.open(cardOf(st.mine), { fresh: true });
+    await refresh();
     st.sel = sidoOf(rec.region); $("#sido").value = st.sel; setView(); kpis();
   } catch (err) {
     say("err", err.message);
   } finally { $("#submit").disabled = false; }
 });
 $("#cancel").onclick = () => setMode(st.mine ? "view" : "new");
-// 내 등록 찾기: 모임 코드 + 학교로 그 학교의 등록 목록을 받아 자기 것을 고른다.
+// 가입 번호로 불러오기
+async function loadNo(no) {
+  try {
+    const r = await post({ action: "load", no });
+    remember(r.record);
+    $("#noIn").value = ""; $("#found").innerHTML = ""; $("#fq").value = "";
+    say("ok", `${st.mine.no}번 등록을 불러왔습니다. 고치거나 학교를 옮길 수 있습니다.`); setMode("view");
+  } catch (err) { say("err", err.message); }
+}
+$("#noGo").onclick = () => {
+  const v = $("#noIn").value.trim();
+  if (!/^\d{1,4}$/.test(v)) return say("err", "가입 번호는 네 자리 숫자입니다.");
+  loadNo(v.padStart(4, "0"));
+};
+$("#noIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#noGo").click(); } });
+// 번호를 잊었을 때: 학교로 그 학교의 가입 목록을 받아 자기 것을 고른다
 $("#fq").addEventListener("input", (e) => {
   const r = search(e.target.value);
   $("#found").innerHTML = "";
@@ -391,34 +430,30 @@ async function findMine(s) {
   try {
     if (DEMO) throw new Error("예시 화면에서는 찾을 수 없습니다.");
     const r = await post({ action: "find", school: s[0], region: s[1] });
-    if (!r.list.length) { $("#found").innerHTML = `<p class="muted">${esc(s[0])}에 등록된 선생님이 없습니다. 위에서 새로 등록해 주세요.</p>`; return; }
-    $("#found").innerHTML = `<p class="muted">${esc(s[0])}의 등록 ${r.list.length}건입니다. 내 등록을 고르세요.</p>`
-      + r.list.map((m, i) => `<button type="button" data-i="${i}">임용 ${m.hire}년 · 전입 ${m.move}년<small>${esc(m.at)} 등록</small></button>`).join("");
-    $("#found").onclick = (ev) => {
-      const btn = ev.target.closest("button"); if (!btn) return;
-      const m = r.list[btn.dataset.i];
-      st.mine = { token: m.token, school: s[0], region: s[1], kind: s[4], lat: s[2], lng: s[3], hire: m.hire, move: m.move };
-      localStorage.setItem("member", JSON.stringify(st.mine));
-      $("#found").innerHTML = ""; $("#fq").value = "";
-      say("ok", "내 등록을 불러왔습니다. 고치거나 학교를 옮길 수 있습니다."); setMode("view");
-      window.MySchool.render($("#myschool"), { link: true });
-    };
+    if (!r.list.length) { $("#found").innerHTML = `<p class="muted">${esc(s[0])}에 가입한 선생님이 없습니다. 위에서 새로 가입해 주세요.</p>`; return; }
+    $("#found").innerHTML = `<p class="muted">${esc(s[0])}의 가입 ${r.list.length}건입니다. 임용연도와 전입연도로 내 등록을 고르세요.</p>`
+      + r.list.map((m) => `<button type="button" data-no="${esc(m.no)}">No.${esc(m.no)} · 임용 ${m.hire}년 · 전입 ${m.move}년<small>${esc(m.at)} 가입</small></button>`).join("");
+    $("#found").onclick = (ev) => { const btn = ev.target.closest("button[data-no]"); if (btn) loadNo(btn.dataset.no); };
   } catch (err) { say("err", err.message); }
 }
 function showMine() {
   const m = st.mine; if (!m) return;
   const c = YEAR - m.hire + 1;
-  $("#mine").innerHTML = `<b>${esc(m.school)}</b> <span class="muted">${esc(m.region)}</span>`
+  $("#mine").innerHTML = `<div class="mine-no"><span>가입 번호</span><b>No.${esc(m.no)}</b></div>`
+    + `<b>${esc(m.school)}</b> <span class="muted">${esc(m.region)}</span>`
     + `<br>교직 ${c}년차${c <= NEW_YEARS ? "(신규)" : c <= LOW_YEARS ? "(저경력)" : ""}, 이 학교 ${YEAR - m.move + 1}년째`
-    + `<div class="row"><button id="mv">🚚 학교 옮기기</button><button id="edit">고치기</button><button id="del">지우기</button></div>`
-    + `<small class="muted">이 브라우저에 저장되어 있습니다. 다른 기기에서는 '내 등록 찾기'에서 학교를 고르면 됩니다.</small>`;
+    + `<button type="button" id="myCard" class="go">내 가입 카드 보기</button>`
+    + `<div class="row"><button id="mv">학교 옮기기</button><button id="edit">고치기</button><button id="del">지우기</button><button id="mySchool">우리 학교 정보</button></div>`
+    + `<small class="muted">다른 기기에서는 '가입 번호로 불러오기'에 ${esc(m.no)}을 입력하면 됩니다.</small>`;
+  $("#myCard").onclick = () => window.WelcomeCard.open(cardOf(m));
+  $("#mySchool").onclick = () => window.SchoolCard.open({ name: m.school, region: m.region });
   $("#mv").onclick = () => setMode("move");
   $("#edit").onclick = () => setMode("edit");
   $("#del").onclick = async () => {
-    if (!confirm("등록을 지울까요? 지도와 통계에서 제외됩니다.")) return;
+    if (!confirm(`${m.no}번 등록을 지울까요? 지도와 통계에서 빠지고, 같은 번호는 다시 받을 수 없습니다.`)) return;
     try {
-      await post({ action: "delete", token: m.token });
-      st.mine = null; localStorage.removeItem("member"); $("#myschool").hidden = true;
+      await post({ action: "delete", no: m.no });
+      forget();
       say("ok", "등록을 지웠습니다."); setMode("new"); refresh();
     } catch (err) { say("err", err.message); }
   };
@@ -427,11 +462,12 @@ function showMine() {
 // ---------- 시작 ----------
 (async function init() {
   $("#demo").hidden = !DEMO;
-  window.MySchool.render($("#myschool"), { link: true });
   years("#hire", 1975); years("#move", 1975);
   // 단체방 안내 링크(members.html#code=모임코드)로 들어오면 코드를 자동으로 채운다.
   // 해시(#)는 서버로 전송되지 않는다. 읽은 뒤 주소창에서 지워 화면 캡처나 링크 재공유로 퍼지지 않게 한다.
-  const linkCode = new URLSearchParams(location.hash.slice(1)).get("code");
+  const hp = new URLSearchParams(location.hash.slice(1));
+  if (hp.has("founder")) sessionStorage.setItem("founder", "1");
+  const linkCode = hp.get("code");
   if (linkCode) {
     localStorage.setItem("joincode", linkCode.trim());
     history.replaceState(null, "", location.pathname + location.search);
@@ -451,5 +487,9 @@ function showMine() {
   const p = new URLSearchParams(location.search).get("sido");
   if (p && SIDO.some((s) => s[0] === p)) { st.sel = p; $("#sido").value = p; }
   setMode(st.mine ? "view" : "new");
+  if (hp.has("founder")) history.replaceState(null, "", location.pathname + location.search + "#reg");
+  const showCard = () => { if (location.hash === "#mycard" && st.mine) { window.WelcomeCard.open(cardOf(st.mine)); $("#reg").scrollIntoView(); } };
+  showCard(); window.addEventListener("hashchange", showCard);
+  window.openMyCard = () => { if (st.mine) window.WelcomeCard.open(cardOf(st.mine)); };
   await refresh();
 })();
