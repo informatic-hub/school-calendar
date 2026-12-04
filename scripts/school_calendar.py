@@ -516,6 +516,28 @@ def timetable_week(endpoint: str, office: str, code: str, year: int, sem: int, m
                                "TI_FROM_YMD": a, "TI_TO_YMD": b})
 
 
+CCA = re.compile(r"자율|자치|동아리|봉사|진로활동|창체|창의적")
+
+
+def norm_subject(x) -> str:
+    """'[보강]통합과학1' → '통합과학1', '체육한마당자율·자치활동' → '자율·자치활동'."""
+    s = re.sub(r"\s+", " ", str(x or "")).strip().lstrip("-").strip()
+    s = re.sub(r"^\[[^\]]*\]\s*", "", s)
+    if re.search(r"자율|자치", s):
+        return "자율·자치활동"
+    for k in ("동아리활동", "봉사활동", "진로활동"):
+        if k in s:
+            return k
+    return s
+
+
+def event_share(cur: dict) -> float:
+    """창의적 체험활동(행사 포함)이 차지하는 비율. 행사가 적은 주를 고를 때 사용한다."""
+    tot = sum(sum(t[1] * t[2] for t in g["subjects"]) for g in cur.values()) or 1
+    cca = sum(sum(t[1] * t[2] for t in g["subjects"] if CCA.search(t[0])) for g in cur.values())
+    return cca / tot
+
+
 def curriculum_of(rows: list[dict]) -> dict:
     """시간표 한 주 → 학년별 [과목, 반 평균 주당 시간, 그 과목이 있는 반 수, 반 수]."""
     by, seen = {}, set()
@@ -524,7 +546,7 @@ def curriculum_of(rows: list[dict]) -> dict:
         if k in seen:   # 같은 교시가 두 번 오면 한 번만 센다
             continue
         seen.add(k)
-        subj = re.sub(r"\s+", " ", str(r.get("ITRT_CNTNT") or "")).strip().lstrip("-").strip()
+        subj = norm_subject(r.get("ITRT_CNTNT"))
         g, c = str(r.get("GRADE") or ""), str(r.get("CLASS_NM") or "")
         if not subj or not g or not c:
             continue
@@ -536,7 +558,9 @@ def curriculum_of(rows: list[dict]) -> dict:
     out = {}
     for g, x in sorted(by.items()):
         n = len(x["classes"])
-        subj = sorted(([k, round(v["n"] / n, 1), len(v["cls"])] for k, v in x["subj"].items()), key=lambda t: (-t[1], t[0]))
+        # 시간은 그 과목을 듣는 반의 평균 주당 시간(선택 과목은 일부 반만 듣는다)
+        subj = sorted(([k, round(v["n"] / len(v["cls"]), 1), len(v["cls"])] for k, v in x["subj"].items()),
+                      key=lambda t: (CCA.search(t[0]) is not None, -t[2], -t[1], t[0]))
         out[g] = {"classes": n, "periods": round(sum(v["n"] for v in x["subj"].values()) / n, 1), "subjects": subj}
     return out
 
@@ -565,15 +589,20 @@ def build_profile(r: dict, year: int) -> dict:
     cur = {}
     for sem, start in ((1, dt.date(year, 5, 11)), (2, dt.date(year, 9, 14))):
         monday = next_monday(start)
-        for k in range(4):   # 고사·방학 주면 한 주씩 미룬다
+        best = None   # 후보 네 주 가운데 수업이 다 차 있고 행사가 가장 적은 주
+        for k in range(4):
             m = monday + dt.timedelta(days=7 * k)
             if m + dt.timedelta(days=4) > t:
                 break
             got = curriculum_of(timetable_week(endpoint, office, code, year, sem, m))
-            if good_week(got, classes) or k == 3:
-                if got:
-                    cur[str(sem)] = {"week": f"{m.isoformat()}~{(m + dt.timedelta(days=4)).isoformat()}", "grades": got}
-                break
+            if not got:
+                continue
+            score = (not good_week(got, classes), event_share(got))
+            if best is None or score < best[0]:
+                best = (score, m, got)
+        if best:
+            _, m, got = best
+            cur[str(sem)] = {"week": f"{m.isoformat()}~{(m + dt.timedelta(days=4)).isoformat()}", "grades": got}
     return {
         "code": code, "office": office, "name": r["name"], "course": r["course"], "year": year, "updated": today().isoformat(),
         "info": {"type": info.get("HS_SC_NM") or r.get("hs_type") or "", "track": info.get("HS_GNRL_BUSNS_SC_NM") or r.get("hs_track") or "",

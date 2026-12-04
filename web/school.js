@@ -55,10 +55,10 @@
       const x = c.grades[g], rgb = GRADE_RGB[i];
       const max = Math.max(1, ...x.subjects.map((t) => t[1]));
       return `<section class="sc-grade" style="--g:${rgb}"><h4>${g}학년 <small>${x.classes}학급 · 주 ${x.periods}시간</small></h4><ol>`
-        + x.subjects.map(([name, h, n]) => `<li><span class="nm">${esc(name)}</span><i><em style="width:${(h / max) * 100}%"></em></i><b>${h}</b>${n < x.classes ? `<small>${n}/${x.classes}반</small>` : ""}</li>`).join("")
+        + x.subjects.map(([name, h, n]) => `<li${/자율|자치|동아리|봉사|진로활동/.test(name) ? ' class="cca"' : ""}><span class="nm">${esc(name)}</span><i><em style="width:${(h / max) * 100}%"></em></i><b>${h}</b>${n < x.classes ? `<small>${n}/${x.classes}반</small>` : ""}</li>`).join("")
         + `</ol></section>`;
     }).join("");
-    return tabs + `<p class="sc-muted">${p.year}학년도 ${sem}학기 나이스 시간표 ${ymd(a)}~${ymd(b)} 한 주를 기준으로 계산했습니다. 숫자는 반 평균 주당 시간이고, 일부 반만 듣는 과목은 반 수를 함께 적었습니다.</p><div class="sc-grades">${cols}</div>`;
+    return tabs + `<p class="sc-muted">${p.year}학년도 ${sem}학기 나이스 시간표 ${ymd(a)}~${ymd(b)} 한 주를 기준으로 계산했습니다. 숫자는 그 과목을 듣는 반의 주당 시간(반마다 다르면 평균)이고, 일부 반만 듣는 선택 과목은 반 수를 함께 적었습니다. 창의적 체험활동은 아래쪽에 흐리게 표시합니다.</p><div class="sc-grades">${cols}</div>`;
   }
 
   async function open(q) {
