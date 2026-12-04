@@ -25,7 +25,7 @@ const short = (full) => (SIDO.find((x) => x[0] === full) || [, full])[1];
 // 내 등록: 등록 번호(no)가 있는 기록만 쓴다(번호 도입 전에 저장된 기록은 버린다).
 const saved = (() => { try { const m = JSON.parse(localStorage.getItem("member") || "null"); return m && m.no != null ? m : null; } catch (e) { return null; } })();
 if (!saved) localStorage.removeItem("member");
-const st = { color: "n", dist: [], nat: null, view: null, sel: "", schools: [], data: null, mine: DEMO ? null : saved, pick: null };
+const st = { color: "n", kind: "", dist: [], nat: null, view: null, sel: "", schools: [], data: null, mine: DEMO ? null : saved, pick: null };
 const cv = $("#map"), ctx = cv.getContext("2d"), box = $("#mapbox"), pinsEl = $("#pins");
 
 // ---------- 지도 ----------
@@ -44,12 +44,24 @@ function bboxOf(list) {
 function codesOf(full) { return (SIDO.find((x) => x[0] === full) || [, , []])[2]; }
 function inSel(d) { return !st.sel || codesOf(st.sel).includes(d.c.slice(0, 2)); }
 
+// 인원 색: 기본은 초록 한 가지(많을수록 진하다). 학교급을 고르면 그 학교급의 색으로 바꾼다.
+const TONE = {
+  "": { lo: [168, 214, 140], hi: [19, 92, 53], label: "" },
+  고: { lo: [176, 200, 245], hi: [38, 88, 190], label: "고등학교 " },
+  중: { lo: [250, 210, 158], hi: [200, 116, 28], label: "중학교 " },
+};
+const tone = () => TONE[st.kind] || TONE[""];
+const shade = (t) => { const c = tone(); return `rgb(${c.lo.map((v, i) => Math.round(v + (c.hi[i] - v) * Math.min(1, Math.max(0, t)))).join(",")})`; };
+const ink = (t) => (t > 0.28 ? "#fff" : "#17432e");
+const vis = () => st.schools.filter((s) => !st.kind || s.kind === st.kind);
+function count() { st.dist.forEach((d) => (d.n = 0)); for (const s of vis()) { const d = distOf(s.lat, s.lng); if (d) d.n += s.n; } }
+
 function draw() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5), w = box.clientWidth, h = box.clientHeight;
   cv.width = w * dpr; cv.height = h * dpr;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
   ctx.lineJoin = "round";
-  const P = st.view.P, max = Math.max(1, ...st.dist.map((d) => d.n));
+  const P = st.view.P, max = Math.max(3, ...st.dist.map((d) => d.n));
   for (const d of st.dist) {
     const on = inSel(d);
     if (!d.path || d.path.sc !== st.view.sc || d.path.g !== st.view.g) {
@@ -62,11 +74,11 @@ function draw() {
     }
     let fill;
     if (!on) fill = "rgba(229,231,235,.55)";
-    else if (st.color === "n") fill = d.n ? `rgba(92,140,230,${(0.14 + 0.62 * Math.sqrt(d.n / max)).toFixed(3)})` : "#fff";
+    else if (st.color === "n") fill = d.n ? `rgba(${tone().hi.join(",")},${(0.1 + 0.62 * Math.sqrt(d.n / max)).toFixed(3)})` : "#fff";
     else { const v = sidoVal(sidoOfDist(d)); fill = v == null ? "#f3f4f7" : `rgba(${COLOR[st.color].rgb},${(0.12 + 0.75 * v).toFixed(3)})`; }
     ctx.fillStyle = fill;
     ctx.fill(d.path, "evenodd");
-    ctx.lineWidth = on ? 0.8 : 0.5; ctx.strokeStyle = on ? "rgba(70,90,130,.45)" : "rgba(150,160,180,.35)";
+    ctx.lineWidth = on ? 0.8 : 0.5; ctx.strokeStyle = on ? "rgba(60,100,80,.42)" : "rgba(160,170,165,.35)";
     ctx.stroke(d.path);
   }
 }
@@ -87,7 +99,7 @@ function sidoVal(full) {
 }
 function scaleLegend() {
   const el = $("#scale");
-  if (st.color === "n") { el.innerHTML = `<span>적음</span><i style="background:linear-gradient(90deg,rgba(92,140,230,.14),rgba(92,140,230,.8))"></i><span>많음</span>`; return; }
+  if (st.color === "n") { el.innerHTML = `<span>${tone().label}적음</span><i style="background:linear-gradient(90deg,${shade(0)},${shade(1)})"></i><span>많음</span>`; return; }
   const c = COLOR[st.color], rows = sidoRows();
   if (!rows.length) { el.innerHTML = `<span class="muted">지역마다 3명 이상 모이면 색으로 표시합니다.</span>`; return; }
   const vs = rows.map(c.v), lo = rows[vs.indexOf(Math.min(...vs))], hi = rows[vs.indexOf(Math.max(...vs))];
@@ -109,18 +121,19 @@ function placePins() {
   if (!st.sel) {
     // 전국: 시도마다 원 하나, 안에 합계 하나
     const sum = {};
-    for (const s of st.schools) { const k = sidoOf(s.region); (sum[k] ||= { n: 0, schools: 0 }); sum[k].n += s.n; sum[k].schools++; }
-    const max = Math.max(1, ...Object.values(sum).map((v) => v.n));
+    for (const s of vis()) { const k = sidoOf(s.region); (sum[k] ||= { n: 0, schools: 0 }); sum[k].n += s.n; sum[k].schools++; }
+    const max = Math.max(5, ...Object.values(sum).map((v) => v.n));
     const mineSido = st.mine && sidoOf(st.mine.region);
     pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
-      const [x, y] = P(...SIDO_AT[k]), z = Math.round(26 + 30 * Math.sqrt(v.n / max));
+      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 30 * t);
       return `<div class="pin sido${k === mineSido ? " me" : ""}" data-sido="${esc(k)}" data-tip="${esc(short(k))} · 선생님 ${v.n}명, 학교 ${v.schools}곳" style="transform:translate(${x}px,${y}px)">`
-        + `<div class="d" style="width:${z}px;height:${z}px">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
+        + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(0.25 + 0.75 * t)};color:${ink(0.25 + 0.75 * t)}">${v.n}</div><span class="sn" style="top:${z / 2 + 3}px">${esc(short(k))}</span></div>`;
     }).join("");
     return;
   }
   // 시도: 학교 점. 인원은 점 크기로, 숫자는 3명 이상만
-  const list = st.schools.filter((s) => sidoOf(s.region) === st.sel);
+  const list = vis().filter((s) => sidoOf(s.region) === st.sel);
+  const smax = Math.max(3, ...list.map((s) => s.n));
   const pts = list.map((s) => P(s.lat, s.lng));
   const TH = 14, groups = [];
   pts.forEach((p, i) => {
@@ -134,9 +147,9 @@ function placePins() {
     g.m.forEach((i, k) => { const a = (2 * Math.PI * k) / g.m.length - Math.PI / 2; off[i] = [Math.cos(a) * r, Math.sin(a) * r]; });
   }
   pinsEl.innerHTML = list.map((s, i) => {
-    const z = pinSize(s.n), x = pts[i][0] + off[i][0], y = pts[i][1] + off[i][1];
-    return `<div class="pin ${s.kind === "중" ? "m" : "h"}${s.key === mineKey ? " me" : ""}" data-name="${esc(s.name)}" data-region="${esc(s.region)}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · ${s.n}명 · 눌러서 학교 정보 보기" style="transform:translate(${x}px,${y}px)">`
-      + `<div class="d" style="width:${z}px;height:${z}px">${s.n >= 3 ? s.n : ""}</div></div>`;
+    const z = pinSize(s.n), t = 0.25 + 0.75 * Math.sqrt(s.n / smax), x = pts[i][0] + off[i][0], y = pts[i][1] + off[i][1];
+    return `<div class="pin${s.key === mineKey ? " me" : ""}" data-name="${esc(s.name)}" data-region="${esc(s.region)}" data-tip="${esc(s.name)} · ${esc(s.region.split(" ").slice(1).join(" "))} · ${s.n}명 · 눌러서 학교 정보 보기" style="transform:translate(${x}px,${y}px)">`
+      + `<div class="d" style="width:${z}px;height:${z}px;background:${shade(t)};color:${ink(t)}">${s.n >= 3 ? s.n : ""}</div></div>`;
   }).join("");
 }
 function render() { draw(); placePins(); scaleLegend(); }
@@ -183,6 +196,7 @@ pinsEl.addEventListener("click", (e) => {
   else { $("#tip").hidden = true; window.SchoolCard.open({ name: p.dataset.name, region: p.dataset.region }); }
 });
 $("#color").addEventListener("change", (e) => { st.color = e.target.value; render(); });
+$("#kind").addEventListener("change", (e) => { st.kind = e.target.value; count(); render(); kpis(); });
 $("#sido").addEventListener("change", (e) => { st.sel = e.target.value; setView(); kpis(); });
 window.addEventListener("resize", () => st.view && setView());
 
@@ -208,18 +222,17 @@ function apply(data) {
   st.data = data;
   st.schools = (data.schools || []).map(([name, region, kind, lat, lng, n]) => ({ key: `${name}|${region}`, name, region, kind, lat, lng, n }))
     .sort((a, b) => a.n - b.n);
-  st.dist.forEach((d) => (d.n = 0));
-  for (const s of st.schools) { const d = distOf(s.lat, s.lng); if (d) d.n += s.n; }
+  count();
   setView(); kpis(); stats();
 }
 function kpis() {
   const d = st.data; if (!d) return;
-  const list = st.schools.filter((s) => !st.sel || sidoOf(s.region) === st.sel);
+  const list = vis().filter((s) => !st.sel || sidoOf(s.region) === st.sel);
   $("#kT").textContent = list.reduce((a, s) => a + s.n, 0).toLocaleString();
   $("#kS").textContent = list.length.toLocaleString();
   const r = st.sel ? (d.sido || []).find((x) => x.sido === st.sel) || {} : { newN: d.newTotal, lowN: d.lowTotal };
-  $("#kN").textContent = r.newN != null ? `${r.newN}명` : "-";
-  $("#kL").textContent = r.lowN != null ? `${r.lowN}명` : "-";
+  $("#kN").textContent = !st.kind && r.newN != null ? `${r.newN}명` : "-";   // 신규·저경력은 학교급별로 집계하지 않는다
+  $("#kL").textContent = !st.kind && r.lowN != null ? `${r.lowN}명` : "-";
   const tn = st.schools.reduce((x, s) => x + s.n, 0);
   $("#heroStat").hidden = !tn;
   $("#heroStat").innerHTML = `지금 <b>${tn.toLocaleString()}</b>명의 선생님, <b>${st.schools.length.toLocaleString()}</b>개 학교가 함께하고 있습니다.`;

@@ -46,6 +46,7 @@
         <div class="selects">
           <label>지역 <select id="sido"><option value="">전국</option></select></label>
           <label>지도 색 <select id="color"><option value="n">등록 인원</option><option value="new">신규(1년차) 비율</option><option value="low">저경력(3년차 이하) 비율</option><option value="career">평균 교직 연차</option><option value="tenure">이 학교 평균 근무</option></select></label>
+          <label>학교급 <select id="kind"><option value="">전체</option><option value="고">고등학교</option><option value="중">중학교</option></select></label>
         </div>
         <div class="kpis">
           <span><b id="kT">0</b> 선생님</span><span><b id="kS">0</b> 학교</span><span><b id="kN">-</b> 신규</span><span><b id="kL">-</b> 저경력</span>
@@ -57,9 +58,8 @@
         <div id="tip" class="tip" hidden></div>
       </div>
       <div class="legend mlegend">
-        <span class="dot h"></span>고등학교 <span class="dot m"></span>중학교
         <span id="scale" class="scale"></span>
-        <span class="side">전국 보기의 원은 시도별 등록 인원입니다. 원이나 지역을 누르면 확대되고, 확대하면 점 크기로 학교별 인원을 나타냅니다(3명 이상은 숫자 표시). 점에 마우스를 올리면 학교 이름이 보이고, 누르면 그 학교의 정보 교육과정과 학급 수를 볼 수 있습니다.</span>
+        <span class="side">전국 보기의 원은 시도별 등록 인원이고, 인원이 많을수록 초록색이 진합니다. 학교급을 고르면 그 학교급만 다른 색으로 보여 줍니다. 원이나 지역을 누르면 확대되고, 확대하면 점 크기로 학교별 인원을 나타냅니다(3명 이상은 숫자 표시). 점에 마우스를 올리면 학교 이름이 보이고, 누르면 그 학교의 정보 교육과정과 학급 수를 볼 수 있습니다.</span>
       </div>
     </section>
 
