@@ -217,6 +217,9 @@ function kpis() {
   const r = st.sel ? (d.sido || []).find((x) => x.sido === st.sel) || {} : { newN: d.newTotal, lowN: d.lowTotal };
   $("#kN").textContent = r.newN != null ? `${r.newN}명` : "-";
   $("#kL").textContent = r.lowN != null ? `${r.lowN}명` : "-";
+  const tn = st.schools.reduce((x, s) => x + s.n, 0);
+  $("#heroStat").hidden = !tn;
+  $("#heroStat").innerHTML = `지금 <b>${tn.toLocaleString()}</b>명의 선생님, <b>${st.schools.length.toLocaleString()}</b>개 학교가 함께하고 있습니다.`;
 }
 function stats() {
   const d = st.data, min = d.rules?.minCell ?? 3;
