@@ -339,12 +339,12 @@ function stats() {
   const d = st.data, min = d.rules?.minCell ?? 3;
   const rows = [...(d.sido || [])].sort((a, b) => b.n - a.n);
   const maxN = Math.max(1, ...rows.map((r) => r.n));
-  const pctCell = (k, r, cls) => { const p = Math.round((r[k] / r.n) * 100); return `<td class="barcell"><span class="hbar ${cls}" style="width:${p * 0.8}px"></span>${r[k]}명 <span class="muted">(${p}%)</span></td>`; };
+  const pctCell = (k, r, cls) => { const p = Math.round((r[k] / r.n) * 100); return `<td class="barcell" data-l="${cls === "new" ? "신규(1년차)" : "저경력(3년차 이하)"}"><span class="hbar ${cls}" style="width:${p * 0.8}px"></span>${r[k]}명 <span class="muted">(${p}%)</span></td>`; };
   $("#sidoTable").innerHTML = `<thead><tr><th>지역</th><th class="num">선생님</th><th>신규(1년차)</th><th>저경력(3년차 이하)</th><th class="num">평균 교직 연차</th><th class="num">이 학교 평균 근무</th></tr></thead><tbody>`
-    + rows.map((r) => `<tr><td>${esc(short(r.sido))}</td>`
-      + `<td class="num"><span class="hbar" style="width:${Math.round((r.n / maxN) * 60)}px"></span>${r.n}</td>`
+    + rows.map((r) => `<tr><td class="sd">${esc(short(r.sido))}</td>`
+      + `<td class="num" data-l="선생님"><span class="hbar" style="width:${Math.round((r.n / maxN) * 60)}px"></span>${r.n}</td>`
       + (r.career == null ? `<td colspan="4" class="muted">${min}명 미만이라 표시하지 않습니다.</td>`
-        : pctCell("newN", r, "new") + pctCell("lowN", r, "low") + `<td class="num">${r.career}년차</td><td class="num">${r.tenure}년째</td>`)
+        : pctCell("newN", r, "new") + pctCell("lowN", r, "low") + `<td class="num" data-l="평균 교직 연차">${r.career}년차</td><td class="num" data-l="이 학교 평균 근무">${r.tenure}년째</td>`)
       + `</tr>`).join("") + `</tbody>` + (rows.length ? "" : `<tbody><tr><td colspan="6" class="muted">아직 등록한 선생님이 없습니다.</td></tr></tbody>`);
   bars("#dCareer", ["1년차(신규)", "2~3년차", "4~10년차", "11~20년차", "21~30년차", "31년차 이상"], d.career);
   bars("#dTenure", ["1년째", "2년째", "3년째", "4년째", "5년째 이상"], d.tenure);

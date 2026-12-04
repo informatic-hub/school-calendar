@@ -132,3 +132,17 @@
 .privacy details.sub{margin-top:12px}
 .privacy details.sub summary{font-weight:500;color:var(--sub);font-size:.84rem}
 .msg.ok{color:var(--cc-green)}
+
+/* 휴대폰: 지역별 표를 지역마다 한 장의 카드처럼 접어 가로로 잘리지 않게 한다 */
+@media (max-width:640px){
+  #sidoTable thead{display:none}
+  #sidoTable,#sidoTable tbody{display:block;width:100%}
+  #sidoTable tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:12px 4px;border-bottom:1px solid var(--line)}
+  #sidoTable td{display:block;border:0;padding:0;min-width:0;text-align:left;font-size:.92rem;white-space:normal}
+  #sidoTable td.num{text-align:left}
+  #sidoTable td.sd{font-weight:800;font-size:1rem;align-self:center}
+  #sidoTable td[data-l]::before{content:attr(data-l);display:block;font-size:.74rem;color:var(--sub);margin-bottom:2px}
+  #sidoTable td[colspan]{grid-column:1/-1;font-size:.82rem}
+  .stats .barcell{min-width:0}
+  #sidoTable .hbar{max-width:44%}
+}
