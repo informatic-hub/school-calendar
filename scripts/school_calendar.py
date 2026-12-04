@@ -16,6 +16,7 @@
 from __future__ import annotations
 
 import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
 import hashlib
 import csv
 import datetime as dt
@@ -212,16 +213,24 @@ def fetch_office(year: int, office: str, course: str) -> None:
     codes = {s["school_code"] for s in schools}
     a, b = year_range(year)
     # 학사일정 API는 학교 코드가 필수다. 학교마다 1년치를 한 번(최대 1,000행)에 받는다.
+    # 학교 네 곳씩 동시에 받는다(학교 하나씩이면 전국 고등학교에 한 시간 넘게 걸린다).
     raw, failed = [], []
-    for i, sc in enumerate(schools, 1):
-        try:
-            raw += neis_all("SchoolSchedule", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": sc["school_code"],
-                                               "AA_FROM_YMD": a, "AA_TO_YMD": b})
-        except Exception as e:  # noqa: BLE001
-            failed.append(sc["school_code"])
-            print(f"  실패 {sc['school_code']} {sc['name']}: {e}", file=sys.stderr)
-        if i % 100 == 0:
-            print(f"  {office} {i}/{len(schools)}", flush=True)
+
+    def one(sc):
+        return neis_all("SchoolSchedule", {"ATPT_OFCDC_SC_CODE": office, "SD_SCHUL_CODE": sc["school_code"],
+                                           "AA_FROM_YMD": a, "AA_TO_YMD": b})
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        futs = {pool.submit(one, sc): sc for sc in schools}
+        for i, f in enumerate(as_completed(futs), 1):
+            sc = futs[f]
+            try:
+                raw += f.result()
+            except Exception as e:  # noqa: BLE001
+                failed.append(sc["school_code"])
+                print(f"  실패 {sc['school_code']} {sc['name']}: {e}", file=sys.stderr)
+            if i % 100 == 0:
+                print(f"  {office} {i}/{len(schools)}", flush=True)
     codes -= set(failed)  # 실패한 학교는 지난 자료를 그대로 둔다
     schools = [s for s in schools if s["school_code"] in codes]
     rows = [to_row(r) for r in raw if KEEP_ROW.search(r["EVENT_NM"])]
