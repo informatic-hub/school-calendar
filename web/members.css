@@ -11,7 +11,7 @@
 .kpis{display:flex;gap:6px;flex-wrap:wrap}
 .kpis span{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.84rem;color:var(--sub)}
 .kpis b{color:var(--ink);font-size:1.05rem;margin-right:3px;font-variant-numeric:tabular-nums}
-.mapbox{position:relative;height:640px;border-radius:var(--r-md);overflow:hidden;background:linear-gradient(180deg,#f6faf3,#fbfcf8)}
+.mapbox{position:relative;height:640px;border-radius:var(--r-md);overflow:hidden;background:linear-gradient(180deg,#f5fafd,#fbfcfe)}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 #pins{position:absolute;inset:0;pointer-events:none}
 .pin{position:absolute;left:0;top:0;pointer-events:auto;cursor:default}
@@ -24,6 +24,21 @@
 .pin.sido .sn{position:absolute;left:0;top:0;transform:translateX(-50%);white-space:nowrap;font-size:11.5px;font-weight:700;color:var(--ink);
   text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff;pointer-events:none}
 .pin.d3 .d{font-size:10px}
+.pin.num{cursor:pointer}
+.pin.num .d{width:auto;height:auto;min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:#1f3b4d;font-size:14px;font-weight:850;
+  text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 4px #fff,0 0 6px #fff}
+.pin.num:hover .d{transform:translate(-50%,-50%) scale(1.2)}
+.pin.num.me .d{outline:0;color:#6b3fb8;text-decoration:underline;text-underline-offset:3px}
+.dlist{position:absolute;top:12px;right:12px;z-index:45;width:min(280px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;background:#fff;border:1px solid var(--line);
+  border-radius:14px;box-shadow:0 18px 40px -18px rgba(20,40,70,.45);padding:12px 12px 8px}
+.dl-head{position:relative;padding:0 30px 8px 4px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.dl-head b{display:block;font-size:1rem;color:var(--ink)}
+.dl-head small{color:var(--sub);font-size:.82rem}
+.dl-x{position:absolute;top:-2px;right:0;width:28px;height:28px;border:0;border-radius:50%;background:#f2f4f7;cursor:pointer;color:var(--sub)}
+.dlist ul{list-style:none;margin:0;padding:0}
+.dlist li button{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;padding:8px 6px;border:0;background:none;border-radius:8px;font:inherit;font-size:.92rem;color:var(--ink);cursor:pointer;text-align:left}
+.dlist li button:hover{background:#f1f8fb}
+.dlist li em{font-style:normal;font-size:.82rem;color:#2a6fa8;font-weight:700;white-space:nowrap}
 .tip{position:absolute;pointer-events:none;background:#1f2937;color:#fff;font-size:.82rem;padding:6px 10px;border-radius:8px;
   transform:translate(-50%,-130%);white-space:nowrap;z-index:40;box-shadow:var(--sh-md)}
 .mlegend{margin:10px 4px 0}
@@ -70,7 +85,7 @@
 .stats{margin-top:16px}
 .stats table td.num,.stats table th.num{text-align:right}
 .stats .barcell{min-width:140px}
-.hbar{display:inline-block;height:9px;border-radius:5px;background:#3f9a5c;vertical-align:middle;margin-right:6px}
+.hbar{display:inline-block;height:9px;border-radius:5px;background:#48b2c8;vertical-align:middle;margin-right:6px}
 .hbar.new{background:rgb(234,124,150)}.hbar.low{background:rgb(238,172,92)}
 .dists{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
 .dists h3{font-size:.95rem;margin:0 0 8px}
