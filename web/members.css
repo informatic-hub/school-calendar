@@ -14,6 +14,16 @@
 .mapbox{position:relative;height:640px;border-radius:var(--r-md);overflow:hidden;background:linear-gradient(180deg,#f5fafd,#fbfcfe)}
 .mapbox canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 #pins{position:absolute;inset:0;pointer-events:none}
+.mapbox{touch-action:pan-x pan-y;user-select:none;-webkit-user-select:none}
+.mapbox.zoomed{touch-action:none}
+.mapbox.zoomed canvas{cursor:grab}.mapbox.dragging canvas,.mapbox.dragging .pin{cursor:grabbing}
+.zoom{position:absolute;left:12px;top:12px;z-index:44;display:flex;flex-direction:column;gap:0;background:#fff;border:1px solid var(--line);border-radius:12px;
+  box-shadow:0 6px 18px -8px rgba(20,40,70,.35);overflow:hidden}
+.zoom button{width:36px;height:36px;border:0;background:#fff;font:inherit;font-size:20px;font-weight:600;line-height:1;color:#1f3b4d;cursor:pointer}
+.zoom button+button{border-top:1px solid var(--line)}
+.zoom button:hover:not(:disabled){background:#eef6fb}
+.zoom button:disabled{color:#c3cad3;cursor:default}
+.zoom .home{font-size:11.5px;font-weight:800;letter-spacing:-.02em;color:#2a6fa8}
 .pin{position:absolute;left:0;top:0;pointer-events:auto;cursor:default}
 .pin .d{transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;border-radius:50%;
   border:2px solid #fff;box-shadow:0 2px 6px rgba(30,40,80,.22);color:#fff;font-weight:800;font-size:11px;line-height:1;transition:transform .15s}

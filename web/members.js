@@ -25,7 +25,7 @@ const short = (full) => (SIDO.find((x) => x[0] === full) || [, full])[1];
 // 내 등록: 등록 번호(no)가 있는 기록만 쓴다(번호 도입 전에 저장된 기록은 버린다).
 const saved = (() => { try { const m = JSON.parse(localStorage.getItem("member") || "null"); return m && m.no != null ? m : null; } catch (e) { return null; } })();
 if (!saved) localStorage.removeItem("member");
-const st = { color: "n", kind: "", dist: [], nat: null, view: null, sel: "", schools: [], data: null, mine: DEMO ? null : saved, pick: null };
+const st = { z: { k: 1, x: 0, y: 0 }, color: "n", kind: "", dist: [], nat: null, view: null, sel: "", schools: [], data: null, mine: DEMO ? null : saved, pick: null };
 const cv = $("#map"), ctx = cv.getContext("2d"), box = $("#mapbox"), pinsEl = $("#pins");
 
 // ---------- 지도 ----------
@@ -74,8 +74,10 @@ function labelAt(d) {
 
 function draw() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5), w = box.clientWidth, h = box.clientHeight;
-  cv.width = w * dpr; cv.height = h * dpr;
+  if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h);
+  // 확대·이동: 경계선은 처음 맞춘 좌표 그대로 두고 캔버스 변환으로 키운다(districtAt도 이 변환으로 판정한다)
+  const z = st.z; ctx.setTransform(dpr * z.k, 0, 0, dpr * z.k, dpr * z.x, dpr * z.y);
   ctx.lineJoin = "round";
   const P = st.view.P, max = Math.max(3, ...st.dist.map((d) => d.n));
   for (const d of st.dist) {
@@ -94,7 +96,7 @@ function draw() {
     else { const v = sidoVal(sidoOfDist(d)); fill = v == null ? "#f3f4f7" : `rgba(${COLOR[st.color].rgb},${(0.12 + 0.75 * v).toFixed(3)})`; }
     ctx.fillStyle = fill;
     ctx.fill(d.path, "evenodd");
-    ctx.lineWidth = on ? 0.8 : 0.5; ctx.strokeStyle = on ? "rgba(90,120,150,.32)" : "rgba(170,175,185,.3)";
+    ctx.lineWidth = (on ? 0.8 : 0.5) / z.k; ctx.strokeStyle = on ? "rgba(90,120,150,.32)" : "rgba(170,175,185,.3)";
     ctx.stroke(d.path);
   }
 }
@@ -131,9 +133,9 @@ const SIDO_AT = {
   "부산광역시": [35.12, 129.05], "제주특별자치도": [33.38, 126.55],
 };
 function placePins() {
-  const P = st.view.P;
+  const P0 = st.view.P, P = (la, lo) => { const [x, y] = P0(la, lo); return toScreen(x, y); };
   const mineKey = st.mine && `${st.mine.school}|${st.mine.region}`;
-  if (!st.sel) {
+  if (!st.sel && st.z.k < NAMES_AT) {
     // 전국: 시도마다 원 하나, 안에 합계 하나
     const sum = {};
     for (const s of vis()) { const k = sidoOf(s.region); (sum[k] ||= { n: 0, schools: 0 }); sum[k].n += s.n; sum[k].schools++; }
@@ -148,7 +150,7 @@ function placePins() {
   }
   // 시도: 시군구를 인원에 따라 색으로 칠하고, 학교 이름을 조금 위에 쓴 뒤 짧은 선으로 학교 자리를 가리킨다.
   // 이름이 겹치면 인원이 많은 학교부터 쓰고 나머지는 생략한다. 시군구를 누르면 그 안의 학교 목록이 모두 열린다.
-  const list = vis().filter((s) => sidoOf(s.region) === st.sel)
+  const list = vis().filter((s) => !st.sel || sidoOf(s.region) === st.sel)
     .sort((a, b) => (b.key === mineKey) - (a.key === mineKey) || b.n - a.n || a.name.localeCompare(b.name, "ko"));
   const W = box.clientWidth, H = box.clientHeight, LEAD = 14, taken = [], out = [];
   for (const s of list) {
@@ -175,9 +177,10 @@ function openDist(d) {
     const s = list[b.dataset.i]; window.SchoolCard.open({ name: s.name, region: s.region });
   };
 }
-function render() { draw(); placePins(); scaleLegend(); }
+function render() { draw(); placePins(); scaleLegend(); zoomUI(); }
 function setView() {
   $("#dlist").hidden = true;
+  st.z = { k: 1, x: 0, y: 0 }; lastW = box.clientWidth;
   st.view = fit(st.sel ? bboxOf(st.dist.filter(inSel)) : st.nat);
   render();
 }
@@ -191,11 +194,13 @@ function sidoOfDist(d) { return (SIDO.find((s) => s[2].includes(d.c.slice(0, 2))
 cv.addEventListener("click", (e) => {
   const r = cv.getBoundingClientRect(), d = districtAt(e.clientX - r.left, e.clientY - r.top);
   if (!d) return;
-  const s = sidoOfDist(d);
-  if (st.sel === s && d.n) { openDist(d); return; }
+  const s = sidoOfDist(d), zoomed = st.z.k > 1.001;
+  if ((st.sel === s || st.z.k >= NAMES_AT) && d.n) { openDist(d); return; }
+  if (st.sel === s && zoomed) return;   // 확대한 채로 빈 곳을 눌러도 전국으로 돌아가지 않는다
   st.sel = st.sel === s ? "" : s; $("#sido").value = st.sel; setView(); kpis();
 });
 cv.addEventListener("mousemove", (e) => {
+  if (pts.size) return;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   const d = districtAt(x, y);
   const tip = $("#tip");
@@ -224,7 +229,74 @@ pinsEl.addEventListener("click", (e) => {
 $("#color").addEventListener("change", (e) => { st.color = e.target.value; render(); });
 $("#kind").addEventListener("change", (e) => { st.kind = e.target.value; count(); render(); kpis(); });
 $("#sido").addEventListener("change", (e) => { st.sel = e.target.value; setView(); kpis(); });
-window.addEventListener("resize", () => st.view && setView());
+let lastW = 0;   // 휴대폰에서 주소창이 접힐 때 생기는 높이 변화로는 다시 맞추지 않는다
+window.addEventListener("resize", () => { if (st.view && box.clientWidth !== lastW) { lastW = box.clientWidth; setView(); } });
+
+// ---------- 확대·축소와 이동 ----------
+// 휠·트랙패드 핀치·두 손가락 핀치로 확대하고, 확대한 뒤에는 끌어서 옮긴다. 오른쪽 위 버튼으로도 조절한다.
+// 2.5배 이상 확대하면 전국 보기에서도 학교 이름을 보여 준다.
+const ZMAX = 16, NAMES_AT = 2.5;
+const toScreen = (x, y) => [x * st.z.k + st.z.x, y * st.z.k + st.z.y];
+function clampZ() {
+  const w = box.clientWidth, h = box.clientHeight, z = st.z;
+  z.k = Math.min(ZMAX, Math.max(1, z.k));
+  z.x = Math.min(0, Math.max(w - w * z.k, z.x)); z.y = Math.min(0, Math.max(h - h * z.k, z.y));
+}
+let raf = 0;
+const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); placePins(); zoomUI(); }); };
+function zoomAt(f, cx, cy) {
+  const z = st.z, k = Math.min(ZMAX, Math.max(1, z.k * f));
+  if (Math.abs(k - z.k) < 1e-6) return false;
+  z.x = cx - (cx - z.x) * (k / z.k); z.y = cy - (cy - z.y) * (k / z.k); z.k = k;
+  clampZ(); $("#tip").hidden = true; redraw();
+  return true;
+}
+function zoomUI() {
+  const k = st.z.k;
+  box.classList.toggle("zoomed", k > 1.001);
+  $("#zIn").disabled = k >= ZMAX - 1e-6;
+  $("#zOut").disabled = k <= 1.001 && !st.sel;
+  $("#zHome").hidden = k <= 1.001 && !st.sel;
+}
+const toNation = () => { st.sel = ""; $("#sido").value = ""; setView(); kpis(); };
+$("#zIn").onclick = () => zoomAt(2, box.clientWidth / 2, box.clientHeight / 2);
+$("#zOut").onclick = () => { if (st.z.k > 1.001) zoomAt(0.5, box.clientWidth / 2, box.clientHeight / 2); else if (st.sel) toNation(); };
+$("#zHome").onclick = toNation;
+box.addEventListener("wheel", (e) => {
+  if (e.target.closest(".dlist")) return;
+  const r = box.getBoundingClientRect(), dy = e.deltaY * (e.deltaMode === 1 ? 40 : 1);
+  const f = Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.002));   // ctrlKey: 트랙패드 핀치
+  if (zoomAt(f, e.clientX - r.left, e.clientY - r.top) || e.ctrlKey) e.preventDefault();   // 더 줄일 수 없으면 화면이 그대로 스크롤된다
+}, { passive: false });
+// 끌기와 핀치: 누른 손가락(포인터)마다 위치를 두고, 개수가 바뀔 때마다 기준을 다시 잡는다
+const pts = new Map(); let drag = null, moved = false;
+function gest() {
+  const v = [...pts.values()], r = box.getBoundingClientRect();
+  const c = v.reduce((a, p) => [a[0] + p[0] / v.length, a[1] + p[1] / v.length], [0, 0]);
+  return { c: [c[0] - r.left, c[1] - r.top], d: v.length > 1 ? Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]) : 0 };
+}
+const rebase = () => { drag = { ...gest(), x: st.z.x, y: st.z.y, k: st.z.k }; };
+box.addEventListener("pointerdown", (e) => {
+  if (!pts.size) moved = false;
+  if (e.button > 0 || e.target.closest(".dlist, .zoom")) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  rebase();
+});
+window.addEventListener("pointermove", (e) => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  const g = gest(), z = st.z;
+  const k = Math.min(ZMAX, Math.max(1, g.d && drag.d ? (drag.k * g.d) / drag.d : drag.k));
+  if (!moved && Math.hypot(g.c[0] - drag.c[0], g.c[1] - drag.c[1]) < 5 && Math.abs(k / drag.k - 1) < 0.03) return;
+  moved = true; box.classList.add("dragging");
+  z.k = k; z.x = g.c[0] - ((drag.c[0] - drag.x) * k) / drag.k; z.y = g.c[1] - ((drag.c[1] - drag.y) * k) / drag.k;
+  clampZ(); $("#tip").hidden = true; redraw();
+});
+// 끌기를 다른 요소 위에서 끝내면 click이 생기지 않으므로, 손을 뗀 직후에 끌기 표시를 지운다
+const lift = (e) => { if (!pts.delete(e.pointerId)) return; if (pts.size) rebase(); else { box.classList.remove("dragging"); setTimeout(() => (moved = false), 0); } };
+window.addEventListener("pointerup", lift); window.addEventListener("pointercancel", lift);
+// 끌고 난 뒤의 누르기는 지역 선택이나 학교 열기로 처리하지 않는다
+box.addEventListener("click", (e) => { if (moved) { moved = false; e.stopPropagation(); e.preventDefault(); } }, true);
 
 // ---------- 점-다각형 ----------
 function inRing(lo, la, ring) {

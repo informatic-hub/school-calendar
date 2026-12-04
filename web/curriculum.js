@@ -70,7 +70,7 @@
     const year = Math.max(0, ...st.all.map((s) => s.year || 0));
     $("#basis").textContent = list.length ? `${year}학년도 시간표 · ${st.level} ${list.length}곳` : "";
     if (!list.length) {
-      const msg = `<p class="cv-empty">아직 교육과정을 모은 ${st.level}가 없습니다. 커뮤니티 학교 지도에 등록하면 3시간 안에 그 학교의 시간표에서 계산해 이곳에 반영합니다.</p>`;
+      const msg = `<p class="cv-empty">아직 교육과정을 모은 ${st.level}가 없습니다. 커뮤니티 학교 지도에 등록하면 그 학교의 시간표에서 계산해 이곳에 반영합니다. 12월 11일까지는 보통 20분 안에, 그 뒤에는 다음 날 새벽에 반영됩니다.</p>`;
       $("#heat").innerHTML = msg; $("#patterns").innerHTML = msg;
       return renderList();
     }

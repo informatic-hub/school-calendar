@@ -636,6 +636,18 @@ def cmd_profiles(a) -> int:
                 print(f"  학교를 찾지 못했습니다: {name} {region}", file=sys.stderr)
     PROFILES.mkdir(parents=True, exist_ok=True)
     index = []
+    if a.new:
+        # 새로 등록한 학교만: 목록에 없거나 파일이 없는 학교만 나이스에서 받고, 등록이 지워진 학교는 목록에서 뺀다.
+        idx = PROFILES / "index.json"
+        old = json.loads(idx.read_text(encoding="utf-8")) if idx.exists() else []
+        want = {r["school_code"] for r in targets}
+        index = [x for x in old if x["code"] in want and (PROFILES / f"{x['code']}.json").exists()]
+        have = {x["code"] for x in index}
+        dropped = len(old) - len(index)
+        targets = [r for r in targets if r["school_code"] not in have]
+        if not targets and not dropped:
+            print("새로 등록한 학교 없음")
+            return 0
     for r in targets:
         try:
             p = build_profile(r, year)
@@ -649,10 +661,11 @@ def cmd_profiles(a) -> int:
         index.append({"code": p["code"], "name": p["name"], "office": p["office"], "sido": r.get("sido", ""), "sigungu": r.get("sigungu", ""),
                       "course": p["course"]})
         print(f"  {p['name']}: 학급 {sum(p['classes'].values())}개, 편성 {', '.join(p['curriculum']) or '없음'}학기", flush=True)
-    if not a.school:   # 회원 학교 전체를 다시 만들 때만 목록을 바꾼다
+    if not a.school:   # 회원 학교 전체(또는 새 학교)를 다룰 때만 목록을 바꾼다
         (PROFILES / "index.json").write_text(json.dumps(index, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"회원 학교 정보 {len(index)}곳")
     return 0
+
 
 
 # 정보 계열 과목: 정보, 인공지능 기초, 데이터 과학, 프로그래밍, 소프트웨어와 생활 등. 인공지능 수학처럼 수학 교과는 뺀다.
@@ -745,6 +758,7 @@ def main() -> int:
     pr = sub.add_parser("profiles", help="회원 학교의 학급 수와 편성 과목")
     pr.add_argument("--year", type=int)
     pr.add_argument("--school", action="append", help="학교 코드(시험용). 주면 목록 파일은 바꾸지 않는다")
+    pr.add_argument("--new", action="store_true", help="새로 등록한 학교만 받는다(이미 받은 학교는 다시 받지 않는다)")
     pr.set_defaults(fn=cmd_profiles)
     g = sub.add_parser("derive")
     g.add_argument("--year", type=int, action="append")

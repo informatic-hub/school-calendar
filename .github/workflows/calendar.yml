@@ -6,7 +6,8 @@ on:
     branches: [main]
   schedule:
     - cron: "0 20 * * 0"   # 매주 월요일 05:00 KST: 전국 학사일정
-    - cron: "30 */3 * * *"  # 3시간마다: 회원 학교 정보(학급 수, 편성 과목)
+    - cron: "30 18 * * *"   # 매일 03:30 KST: 회원 학교 정보(학급 수, 편성 과목) 전체 다시 받기
+    - cron: "*/10 * * * *"  # 10분마다: 새로 등록한 학교만 받기(QUICK_UNTIL까지만, 그 뒤에는 바로 끝난다)
   workflow_dispatch:
     inputs:
       years:
@@ -22,6 +23,13 @@ on:
         description: "회원 학교 정보만 받기(전국 학사일정은 받지 않음)"
         type: boolean
         default: false
+      quick:
+        description: "회원 학교 정보는 새로 등록한 학교만 받기"
+        type: boolean
+        default: false
+
+env:
+  QUICK_UNTIL: "2026-12-11"   # 등록 첫 주. 이날(KST)까지만 10분마다 새 학교를 받는다
 
 concurrency:
   group: calendar
@@ -90,25 +98,40 @@ jobs:
       contents: write
     env:
       NEIS_API_KEY: ${{ secrets.NEIS_API_KEY }}
+      QUICK: ${{ github.event.schedule == '*/10 * * * *' || inputs.quick == true }}
+    outputs:
+      changed: ${{ steps.save.outputs.changed }}
     steps:
+      - name: 첫 주가 지났는지 확인
+        id: gate
+        run: |
+          if [ "$QUICK" = "true" ] && [ "$(TZ=Asia/Seoul date +%F)" \> "$QUICK_UNTIL" ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "등록 첫 주가 지나 10분 실행은 건너뜁니다."; fi
       - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
         with:
           ref: main
       - name: 회원 학교 정보 받기
-        run: python3 scripts/school_calendar.py profiles
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          if [ "$QUICK" = "true" ]; then python3 scripts/school_calendar.py profiles --new
+          else python3 scripts/school_calendar.py profiles; fi
       - name: 저장
+        id: save
+        if: steps.gate.outputs.skip != 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/profiles
-          git diff --cached --quiet && echo "바뀐 학교 정보 없음" && exit 0
+          if git diff --cached --quiet; then echo "바뀐 학교 정보 없음"; echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           git commit -m "회원 학교 정보 갱신 $(TZ=Asia/Seoul date '+%F %H:%M')"
           git pull --rebase origin main
           git push
+          echo "changed=true" >> "$GITHUB_OUTPUT"
 
   deploy:
     needs: [update, profiles]
-    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped') && (needs.profiles.result == 'success' || needs.profiles.result == 'skipped')
+    # 매일·10분 실행은 학교 정보가 바뀌었을 때만 배포한다
+    if: always() && github.event_name != 'pull_request' && (needs.update.result == 'success' || needs.update.result == 'skipped') && (needs.profiles.result == 'success' || needs.profiles.result == 'skipped') && (github.event_name != 'schedule' || github.event.schedule == '0 20 * * 0' || needs.profiles.outputs.changed == 'true')
     runs-on: ubuntu-latest
     permissions:
       pages: write
