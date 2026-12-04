@@ -15,7 +15,7 @@
   --k-mid:150,124,230;--k-fin:234,124,150;--k-sum:64,188,168;--k-win:92,164,232;--k-spr:238,172,92;
 }
 *{box-sizing:border-box}
-body{margin:0;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);
+body{margin:0;overflow-x:clip;font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,sans-serif;color:var(--ink);
   background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 a{color:var(--accent);text-decoration:none}a:hover{color:var(--accent-2)}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
@@ -175,7 +175,7 @@ tr.mine td,tr.mine:hover td{background:#fff8e8}
 
 /* 첫 화면 배경: 다섯 일정 색을 옅게 깐다 */
 .hero{position:relative}
-.hero::before{content:"";position:absolute;inset:-40px -40vw 0;z-index:-1;pointer-events:none;
+.hero::before{content:"";position:absolute;inset:-40px calc(50% - 50vw) 0;z-index:-1;pointer-events:none;
   background:radial-gradient(500px 220px at 18% 30%,rgba(var(--k-mid),.10),transparent 70%),
     radial-gradient(420px 200px at 58% 10%,rgba(var(--k-sum),.09),transparent 70%),
     radial-gradient(420px 220px at 86% 40%,rgba(var(--k-fin),.08),transparent 70%)}
