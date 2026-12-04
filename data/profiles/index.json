@@ -6,5 +6,197 @@
   "sido": "서울특별시",
   "sigungu": "관악구",
   "course": "고등학교"
+ },
+ {
+  "code": "7530472",
+  "name": "백양고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "고양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010795",
+  "name": "서울영상고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "양천구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7801100",
+  "name": "강원고등학교",
+  "office": "K10",
+  "sido": "강원특별자치도",
+  "sigungu": "춘천시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530848",
+  "name": "봉담고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "화성시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7310427",
+  "name": "박문여자고등학교",
+  "office": "E10",
+  "sido": "인천광역시",
+  "sigungu": "연수구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010126",
+  "name": "경희고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "동대문구",
+  "course": "고등학교"
+ },
+ {
+  "code": "8140071",
+  "name": "충남과학고등학교",
+  "office": "N10",
+  "sido": "충청남도",
+  "sigungu": "공주시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7140354",
+  "name": "조선대학교부속고등학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "동구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7531138",
+  "name": "수원칠보고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "수원시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7652148",
+  "name": "화광중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "남양주시",
+  "course": "중학교"
+ },
+ {
+  "code": "7010738",
+  "name": "서울로봇고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "강남구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010068",
+  "name": "구로고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "구로구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7010197",
+  "name": "세화고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "서초구",
+  "course": "고등학교"
+ },
+ {
+  "code": "8321090",
+  "name": "상산고등학교",
+  "office": "P10",
+  "sido": "전북특별자치도",
+  "sigungu": "전주시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530270",
+  "name": "안양공업고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "안양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7140375",
+  "name": "보문고등학교",
+  "office": "F10",
+  "sido": "전남광주통합특별시(광주)",
+  "sigungu": "광산구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7531377",
+  "name": "경기게임마이스터고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "안양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7530066",
+  "name": "백마고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "고양시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7480085",
+  "name": "현대청운고등학교",
+  "office": "H10",
+  "sido": "울산광역시",
+  "sigungu": "동구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7531047",
+  "name": "운정고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "파주시",
+  "course": "고등학교"
+ },
+ {
+  "code": "7581027",
+  "name": "상도중학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "부천시",
+  "course": "중학교"
+ },
+ {
+  "code": "7010266",
+  "name": "환일고등학교",
+  "office": "B10",
+  "sido": "서울특별시",
+  "sigungu": "중구",
+  "course": "고등학교"
+ },
+ {
+  "code": "7251026",
+  "name": "강동중학교",
+  "office": "D10",
+  "sido": "대구광역시",
+  "sigungu": "동구",
+  "course": "중학교"
+ },
+ {
+  "code": "7530081",
+  "name": "서현고등학교",
+  "office": "J10",
+  "sido": "경기도",
+  "sigungu": "성남시",
+  "course": "고등학교"
  }
 ]
