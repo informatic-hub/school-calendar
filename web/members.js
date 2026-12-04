@@ -408,6 +408,13 @@ function showMine() {
 (async function init() {
   $("#demo").hidden = !DEMO;
   years("#hire", 1975); years("#move", 1975);
+  // 단체방 안내 링크(members.html#code=모임코드)로 들어오면 코드를 자동으로 채운다.
+  // 해시(#)는 서버로 전송되지 않는다. 읽은 뒤 주소창에서 지워 화면 캡처나 링크 재공유로 퍼지지 않게 한다.
+  const linkCode = new URLSearchParams(location.hash.slice(1)).get("code");
+  if (linkCode) {
+    localStorage.setItem("joincode", linkCode.trim());
+    history.replaceState(null, "", location.pathname + location.search);
+  }
   $("#code").value = localStorage.getItem("joincode") || "";
   $("#sido").innerHTML = `<option value="">전국</option>` + SIDO.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join("");
   const [sg, geo] = await Promise.all([fetch("geo/sigungu.json").then((r) => r.json()), fetch("geo/schools.json").then((r) => r.json())]);

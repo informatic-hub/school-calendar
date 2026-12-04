@@ -24,6 +24,10 @@
 
 등록, 수정, 학교 옮기기, 삭제, 불러오기에는 모임 코드가 필요합니다. 코드는 공개 저장소에 올리지 않습니다. Apps Script의 프로젝트 설정 → 스크립트 속성에 `JOIN_CODE`를 넣거나, 저장소에서 제외된 `apps-script/Secret.gs`에 `const JOIN_CODE_DEFAULT = '...';`를 두고 함께 배포합니다. 코드를 바꾸려면 스크립트 속성만 고치면 됩니다.
 
+단체방에는 `https://informatic-hub.github.io/school-calendar/members.html#code=모임코드` 형식의 링크를 안내합니다. 이 링크로 들어오면 모임 코드가 자동으로 채워지고 브라우저에 저장되며, 주소창에서는 코드가 지워집니다. `#` 뒤의 값은 웹 서버로 전송되지 않습니다.
+
+clasp로 배포할 때는 이 폴더에서 `clasp push --force` 후 `clasp update-deployment <배포 ID>`를 실행합니다. `.clasp.json`은 저장소에서 제외됩니다.
+
 `Code.gs`를 고친 뒤에는 배포 관리 → 기존 배포 수정 → 새 버전으로 다시 배포해야 같은 주소에 반영됩니다.
 
 ## 잘못 들어온 등록 지우기
