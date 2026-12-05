@@ -1,0 +1,29 @@
+word,action,reason,github
+정보,include,정보 교과,greatsong
+인공지능,include,인공지능 기초 등,greatsong
+데이터,include,데이터 과학 등,greatsong
+프로그래밍,include,프로그래밍 과목,greatsong
+소프트웨어,include,소프트웨어와 생활 등,greatsong
+컴퓨터,include,컴퓨터 그래픽 등 정보 쪽 전공 과목,greatsong
+컴퓨팅,include,피지컬 컴퓨팅 등,greatsong
+코딩,include,코딩 과목,greatsong
+알고리즘,include,알고리즘 과목,greatsong
+머신러닝,include,머신러닝 과목,greatsong
+수학,exclude,인공지능 수학 등 수학 교과,greatsong
+통계,exclude,수학 교과,greatsong
+정보통신윤리,exclude,윤리 과목,greatsong
+회계,exclude,회계 정보 처리 시스템 등 상업 전공 과목,greatsong
+여행,exclude,국외여행안내 사전 정보 확인 등 관광 전공 과목,greatsong
+건물,exclude,건물 정보 관리 기초 등 건축 전공 과목,greatsong
+시설,exclude,시설 정보 관리 등 건축 전공 과목,greatsong
+농업,exclude,농업 정보 관리 등 농업 전공 과목,greatsong
+생육,exclude,생육데이터 계측 등 농업 전공 과목,greatsong
+병충해,exclude,병충해데이터 계측 등 농업 전공 과목,greatsong
+CNC,exclude,CNC 가공 프로그래밍 등 기계 전공 과목,greatsong
+밀링,exclude,기계 전공 과목,greatsong
+선반,exclude,기계 전공 과목,greatsong
+정보통신기기,exclude,정보통신기기 회로설계 등 전자 전공 과목,greatsong
+액추에이터,exclude,로봇 제어 소프트웨어 개발 등 기계 전공 과목,greatsong
+편집디자인,exclude,편집디자인 소프트웨어 활용 등 디자인 전공 과목,greatsong
+출력용,exclude,출력용데이터확정 등 인쇄 전공 과목,greatsong
+생명정보,exclude,생명정보의 융합적 활용 등 생명과학 과목,greatsong

@@ -49,6 +49,9 @@ SCHOOL_COLS = ["school_code", "office_code", "name", "course", "hs_type", "hs_tr
 ROW_COLS = ["school_code", "date", "event", "grades", "sbtr"]
 EVENT_COLS = ["school_code", "year", "kind", "term", "start", "end", "days", "grades", "label", "source"]
 CORR_COLS = ["school_code", "year", "kind", "term", "start", "end", "grades", "action", "note", "github"]
+# 선생님이 PR로 고치는 표(corrections/README.md)
+SUBJECT_COLS = ["word", "action", "reason", "github"]
+EXTRA_SCHOOL_COLS = ["school_code", "office_code", "name", "course", "sido", "sigungu", "lat", "lng", "reason", "github"]
 
 # 저장할 행만 고른다: 고사, 방학, 개학. 나머지 행사는 저장하지 않는다.
 KEEP_ROW = re.compile(r"중간|기말|지필|고사|시험|평가|방학|개학")
@@ -449,7 +452,7 @@ def cmd_derive(a) -> int:
 def cmd_check(a) -> int:
     errs = []
     date = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-    for p in sorted(ROOT.glob("corrections/*.csv")):
+    for p in sorted(ROOT.glob("corrections/[0-9]*.csv")):   # 학년도 정정 파일만(subjects.csv, schools.csv는 check_tables)
         rows = read_csv(p)
         if rows and list(rows[0].keys()) != CORR_COLS:
             errs.append(f"{p.name}: 열 이름은 {','.join(CORR_COLS)} 이어야 합니다")
@@ -471,10 +474,78 @@ def cmd_check(a) -> int:
                 errs.append(f"{where}: 고사는 term이 1 또는 2")
             if not r["github"]:
                 errs.append(f"{where}: github(정정한 사람의 GitHub 아이디)를 적어 주세요")
+    check_tables(errs)
     for e in errs:
         print(f"::error::{e}")
     print("검사 통과" if not errs else f"오류 {len(errs)}건")
     return 1 if errs else 0
+
+
+def check_tables(errs: list[str]) -> None:
+    """선생님이 PR로 고치는 표 두 개(corrections/subjects.csv, corrections/schools.csv)를 검사한다."""
+    p = ROOT / "corrections" / "subjects.csv"
+    rows, seen = read_csv(p), set()
+    if rows and list(rows[0].keys()) != SUBJECT_COLS:
+        errs.append(f"{p.name}: 열 이름은 {','.join(SUBJECT_COLS)} 이어야 합니다")
+        rows = []
+    for i, r in enumerate(rows, 2):
+        where, w = f"{p.name}:{i}", r["word"]
+        if not w or w != w.strip() or "," in w:
+            errs.append(f"{where}: word는 과목 이름에 들어가는 낱말 하나(앞뒤 빈칸 없이)")
+        if w in seen:
+            errs.append(f"{where}: '{w}'가 이미 위에 있습니다")
+        seen.add(w)
+        if r["action"] not in ("include", "exclude"):
+            errs.append(f"{where}: action은 include 또는 exclude")
+        if not r["reason"].strip():
+            errs.append(f"{where}: reason(이유)을 적어 주세요")
+        if not r["github"].strip():
+            errs.append(f"{where}: github(고친 사람의 GitHub 아이디)를 적어 주세요")
+    # 검토를 돕도록 회원 학교 시간표의 과목 이름이 어떻게 나뉘는지 보여 준다
+    names = set()
+    for f in PROFILES.glob("*.json"):
+        x = json.loads(f.read_text(encoding="utf-8"))
+        if isinstance(x, dict):
+            names |= {n for c in (x.get("curriculum") or {}).values() for g in c["grades"].values() for n, *_ in g["subjects"]}
+    rule = {a: [r["word"] for r in rows if r["action"] == a] for a in ("include", "exclude")}
+    hit = sorted(n for n in names if any(w in n for w in rule["include"]))
+    out = [n for n in hit if any(w in n for w in rule["exclude"])]
+    print(f"정보 계열 과목: 회원 학교 시간표의 과목 이름 {len(hit) - len(out)}개. include 낱말이 있지만 빼는 과목 {len(out)}개: {', '.join(out)}")
+
+    p = ROOT / "corrections" / "schools.csv"
+    rows, seen = read_csv(p), set()
+    if rows and list(rows[0].keys()) != EXTRA_SCHOOL_COLS:
+        errs.append(f"{p.name}: 열 이름은 {','.join(EXTRA_SCHOOL_COLS)} 이어야 합니다")
+        return
+    sidos = {s[1].split(" ")[0] for s in json.loads((ROOT / "web" / "geo" / "schools.json").read_text(encoding="utf-8"))["schools"]}
+    known = {(r["school_code"]) for y in data_years() for f in (DATA / str(y) / "schools").glob("*.csv") for r in read_csv(f)}
+    for i, r in enumerate(rows, 2):
+        where = f"{p.name}:{i}"
+        if not re.fullmatch(r"\d{7}", r["school_code"]):
+            errs.append(f"{where}: school_code는 나이스 학교 코드 숫자 7자리")
+        elif r["school_code"] in seen:
+            errs.append(f"{where}: {r['school_code']}가 이미 위에 있습니다")
+        elif r["school_code"] in known:
+            errs.append(f"{where}: {r['school_code']}는 이미 나이스 학교 목록에 있어 더하지 않아도 됩니다")
+        seen.add(r["school_code"])
+        if r["office_code"] not in OFFICES:
+            errs.append(f"{where}: office_code는 교육청 코드({', '.join(OFFICES)})")
+        if r["course"] not in ("고등학교", "중학교"):
+            errs.append(f"{where}: course는 고등학교 또는 중학교")
+        if not r["name"].strip():
+            errs.append(f"{where}: name(학교 이름)을 적어 주세요")
+        if r["sido"] not in sidos:
+            errs.append(f"{where}: sido는 시도 이름 전체(예: 서울특별시)")
+        if not r["sigungu"].strip():
+            errs.append(f"{where}: sigungu(시군구)를 적어 주세요")
+        try:
+            ok = 32 < float(r["lat"]) < 39.5 and 124 < float(r["lng"]) < 132
+        except ValueError:
+            ok = False
+        if not ok:
+            errs.append(f"{where}: lat, lng는 우리나라 안의 위도·경도(예: 37.55565, 127.04216)")
+        if not r["github"].strip():
+            errs.append(f"{where}: github(고친 사람의 GitHub 아이디)를 적어 주세요")
 
 
 # ---------------- profiles ----------------
@@ -499,14 +570,10 @@ def school_lookup(year: int) -> dict:
         for r in read_csv(p):
             out[(r["name"], r["sigungu"])] = r
             out.setdefault((r["name"], ""), r)
-    # 나이스에서 각종학교로 분류해 위 목록에 없는 공립 온라인학교(회원 등록 목록과 같은 파일)
-    extra = ROOT / "web" / "geo" / "schools-extra.json"
-    for name, region, _, _, kind, office, code in json.loads(extra.read_text(encoding="utf-8"))["schools"] if extra.exists() else []:
-        sido, _, sg = region.partition(" ")
-        r = {"school_code": code, "office_code": office, "name": name, "course": "고등학교" if kind == "고" else "중학교",
-             "sido": sido, "sigungu": sg}
-        out.setdefault((name, sg), r)
-        out.setdefault((name, ""), r)
+    # 위 목록에 없는 학교(나이스 각종학교로 분류하는 온라인학교 등). 선생님이 corrections/schools.csv에 더한다
+    for r in read_csv(ROOT / "corrections" / "schools.csv"):
+        out.setdefault((r["name"], r["sigungu"]), r)
+        out.setdefault((r["name"], ""), r)
     return out
 
 
@@ -678,10 +745,18 @@ def cmd_profiles(a) -> int:
 
 
 
-# 정보 계열 과목: 정보, 인공지능 기초, 데이터 과학, 프로그래밍, 소프트웨어와 생활 등. 인공지능 수학처럼 수학 교과는 뺀다.
-# 회계 정보 처리 시스템(상업), 농업 정보 관리, CNC 가공 프로그래밍(기계)처럼 다른 전공 과목도 뺀다.
-INFO_SUBJECT = re.compile(r"정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝")
-NOT_INFO = re.compile(r"수학|통계|정보통신윤리|회계|여행|건물|시설|농업|생육|병충해|CNC|밀링|선반|정보통신기기|액추에이터|편집디자인|출력용|생명정보")
+# 정보 계열 과목: 이름에 include 낱말이 하나라도 있고 exclude 낱말이 하나도 없는 과목.
+# 낱말은 corrections/subjects.csv에 있고 선생님이 PR로 고친다. 화면(web/school.js)은 사이트를 만들 때 쓰는 data/info-rule.json을 읽는다.
+def info_rule() -> dict:
+    rows = read_csv(ROOT / "corrections" / "subjects.csv")
+    return {a: [r["word"] for r in rows if r["action"] == a] for a in ("include", "exclude")}
+
+
+INFO_RULE = info_rule()
+
+
+def is_info(name: str) -> bool:
+    return any(w in name for w in INFO_RULE["include"]) and not any(w in name for w in INFO_RULE["exclude"])
 
 
 def info_of(p: dict) -> dict:
@@ -689,7 +764,7 @@ def info_of(p: dict) -> dict:
     out = {}
     for sem, c in (p.get("curriculum") or {}).items():
         for g, x in c["grades"].items():
-            subs = [[n, h, k, x["classes"]] for n, h, k in x["subjects"] if INFO_SUBJECT.search(n) and not NOT_INFO.search(n)]
+            subs = [[n, h, k, x["classes"]] for n, h, k in x["subjects"] if is_info(n)]
             if subs:
                 out.setdefault(sem, {})[g] = subs
     return out
@@ -721,6 +796,12 @@ def cmd_site(a) -> int:
     shutil.copytree(ROOT / "web", out)
     # 브라우저가 지난 스크립트를 쓰지 않도록 js·css 주소에 내용 해시를 붙인다
     stamp = hashlib.sha1(b"".join(f.read_bytes() for f in sorted((ROOT / "web").glob("*.[jc]s*")))).hexdigest()[:8]
+    # 선생님이 PR로 고치는 표를 화면용 파일로 만든다: 정보 계열 낱말, 위치 자료에 없는 학교(등록 검색에 더한다)
+    (out / "data").mkdir(parents=True, exist_ok=True)
+    (out / "data" / "info-rule.json").write_text(json.dumps(INFO_RULE, ensure_ascii=False), encoding="utf-8")
+    extra = [[r["name"], f"{r['sido']} {r['sigungu']}", float(r["lat"]), float(r["lng"]), r["course"][0]]
+             for r in read_csv(ROOT / "corrections" / "schools.csv")]
+    (out / "geo" / "schools-extra.json").write_text(json.dumps({"schools": extra}, ensure_ascii=False), encoding="utf-8")
     for page in out.glob("*.html"):
         html = re.sub(r'((?:src|href)=")((?!https?:)[\w./-]+\.(?:js|css))"', rf'\g<1>\g<2>?v={stamp}"', page.read_text(encoding="utf-8"))
         page.write_text(html, encoding="utf-8")

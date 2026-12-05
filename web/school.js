@@ -5,11 +5,11 @@
   const BASE = document.currentScript ? new URL(".", document.currentScript.src).href : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ALIAS = { "광주광역시": "전남광주통합특별시", "전라남도": "전남광주통합특별시", "강원도": "강원특별자치도", "전라북도": "전북특별자치도" };
-  // 정보 계열 과목. 인공지능 수학 같은 수학 교과와 회계 정보 처리 시스템 같은 다른 전공 과목은 뺀다(scripts/school_calendar.py의 INFO_SUBJECT와 같다).
-  const INFO = /정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝/, NOT_INFO = /수학|통계|정보통신윤리|회계|여행|건물|시설|농업|생육|병충해|CNC|밀링|선반|정보통신기기|액추에이터|편집디자인|출력용|생명정보/;
-  const isInfo = (n) => INFO.test(n) && !NOT_INFO.test(n);
   const cache = {};
   const json = (url) => (cache[url] ||= fetch(BASE + url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));
+  // 정보 계열 과목: 이름에 include 낱말이 있고 exclude 낱말이 없는 과목. 낱말은 corrections/subjects.csv에서 만든 data/info-rule.json에 있다.
+  let RULE = { include: ["정보"], exclude: [] };
+  const isInfo = (n) => RULE.include.some((w) => n.includes(w)) && !RULE.exclude.some((w) => n.includes(w));
   const md = (s) => { const [, m, d] = s.split("-"); return `${Number(m)}.${Number(d)}`; };
   const hrs = (h) => +Number(h).toFixed(1);
 
@@ -83,7 +83,7 @@
       return;
     }
     let p = null, code = null;
-    try { code = await codeOf(q); if (code) p = await json(`data/profiles/${code}.json`); } catch (e) { /* 아래에서 안내 */ }
+    try { code = await codeOf(q); if (code) [p, RULE] = await Promise.all([json(`data/profiles/${code}.json`), json("data/info-rule.json").catch(() => RULE)]); } catch (e) { /* 아래에서 안내 */ }
     if (!p) {
       body.innerHTML = `<header class="sc-head"><span class="sc-eyebrow">커뮤니티 학교</span><h2>${esc(q.name || "")}</h2><p class="sc-addr">${esc(q.region || "")}</p></header>`
         + `<p class="sc-wait">이 학교의 학급 수와 정보 교육과정을 준비하고 있습니다. 커뮤니티 학교 정보는 나이스에서 매일 새벽에 새로 받고, 12월 11일까지는 새로 등록한 학교를 10분마다 받습니다.</p>`;
