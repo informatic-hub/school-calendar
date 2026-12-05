@@ -3,6 +3,7 @@ name: 새 학교 바로 받기
 # 등록 첫 주(QUICK_UNTIL까지) 동안 5분마다 calendar.yml을 '새로 등록한 학교만 받기'로 실행한다.
 # GitHub 예약 실행은 늦어지거나 빠질 수 있어서, 이 작업이 끝날 때 자기 자신을 다시 실행해 이어 간다.
 # concurrency로 하나만 돌고 하나만 기다리므로 여러 갈래로 불어나지 않는다.
+# 학사일정 작업이 이미 돌거나 기다리는 중이면 그 차례는 건너뛴다(기다리던 배포가 취소되지 않게).
 # 처음 시작하거나 끊겼을 때: gh workflow run quick-loop.yml (아래 예약 실행도 다시 시작을 돕는다)
 
 on:
@@ -34,7 +35,12 @@ jobs:
           if [ "$(TZ=Asia/Seoul date +%F)" \> "$QUICK_UNTIL" ]; then echo "stop=true" >> "$GITHUB_OUTPUT"; echo "등록 첫 주가 지나 멈춥니다."; fi
       - name: 새 학교 받기 실행
         if: steps.gate.outputs.stop != 'true'
-        run: gh workflow run calendar.yml --ref main -f quick=true -f only_profiles=true
+        # calendar.yml은 하나만 돌고 하나만 기다린다. 다른 실행(코드 반영 배포, 매일 전체 갱신)이 돌거나 기다리는 중에
+        # 요청하면 기다리던 실행이 이 요청으로 바뀌어 취소되므로, 그때는 이번 차례를 건너뛴다.
+        run: |
+          busy=$(gh run list --workflow calendar.yml --limit 20 --json status --jq '[.[]|select(.status!="completed")]|length')
+          if [ "$busy" != "0" ]; then echo "학사일정 작업 ${busy}개가 돌거나 기다리는 중이라 이번 차례는 건너뜁니다."; exit 0; fi
+          gh workflow run calendar.yml --ref main -f quick=true -f only_profiles=true
       - name: 5분 기다리기
         if: steps.gate.outputs.stop != 'true'
         run: sleep 300
