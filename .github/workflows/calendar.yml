@@ -30,8 +30,10 @@ on:
 env:
   QUICK_UNTIL: "2026-12-11"   # 등록 첫 주. 이날(KST)까지만 quick-loop.yml이 5분마다 새 학교를 받는다
 
+# 화면 코드 반영(push)은 데이터 받기(예약·수동 실행)와 따로 줄을 선다. 매일 전체 갱신이 30분 넘게 걸려도 화면 수정은 바로 배포된다.
+# 데이터 받기의 배포는 그때의 main을 다시 받아 만들므로, 먼저 나간 화면 수정을 되돌리지 않는다.
 concurrency:
-  group: calendar
+  group: calendar-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.event_name || 'data' }}
   cancel-in-progress: false
 
 jobs:
