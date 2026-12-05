@@ -36,27 +36,29 @@
   <div id="demo" class="cv-banner" hidden>지금 보이는 값은 화면 확인용 예시 데이터입니다.</div>
 
   <div class="cv-bar">
-    <div class="cv-seg" id="level" role="tablist" aria-label="학교급">
+    <div class="cv-seg" id="level" role="group" aria-label="학교급">
       <button type="button" data-l="고등학교" class="on">고등학교</button><button type="button" data-l="중학교">중학교</button>
     </div>
     <span class="side" id="basis"></span>
   </div>
+  <div class="cv-types" id="types" role="group" aria-label="고등학교 유형"></div>
 
-  <section class="view cv-sec">
-    <h2>학년·학기별 편성 비율</h2>
+  <div class="cv-tabs" id="tabs" role="tablist" aria-label="보기">
+    <button type="button" role="tab" id="tab-rate" data-t="rate" aria-controls="rate" aria-selected="true" class="on">학년·학기별 편성 비율</button><button type="button" role="tab" id="tab-when" data-t="when" aria-controls="when" aria-selected="false">과목별 편성 시기</button><button type="button" role="tab" id="tab-find" data-t="find" aria-controls="find" aria-selected="false">학교 찾기</button>
+  </div>
+
+  <section class="view cv-sec" id="rate" role="tabpanel" aria-labelledby="tab-rate">
     <p class="side">칸의 숫자는 그 학년·학기 시간표가 있는 학교 가운데 그 과목을 편성한 학교의 비율입니다. 진할수록 많은 학교가 편성했습니다. 칸에 마우스를 올리거나 칸을 누르면 학교 수와 평균 주당 시간이 보입니다.</p>
     <div id="heat" class="cv-heat"></div>
   </section>
 
-  <section class="view cv-sec">
-    <h2>과목별 편성 시기</h2>
+  <section class="view cv-sec" id="when" role="tabpanel" aria-labelledby="tab-when" hidden>
     <p class="side">학교마다 그 과목을 편성한 학년·학기를 묶어 많은 순으로 보여 줍니다. 작은 칸 여섯 개는 1학년 1학기부터 3학년 2학기까지이고, 칠한 칸이 편성한 학기입니다. 두 학기에 모두 있으면 반을 나눠 한 학기씩 듣는지, 같은 반이 두 학기 모두 듣는지도 함께 적었습니다.</p>
     <div id="patterns" class="cv-pats"></div>
   </section>
 
-  <section class="view cv-sec" id="find">
-    <h2>학교 찾기</h2>
-    <input id="q" class="cv-q" type="search" placeholder="학교 이름이나 지역으로 찾기" autocomplete="off">
+  <section class="view cv-sec" id="find" role="tabpanel" aria-labelledby="tab-find" hidden>
+    <input id="q" class="cv-q" type="search" placeholder="학교 이름이나 지역으로 찾기" autocomplete="off" aria-label="학교 찾기">
     <ul id="list" class="cv-list"></ul>
     <p class="side">커뮤니티에 등록한 학교만 보입니다. 우리 학교가 없으면 <a href="members.html#reg">커뮤니티 학교 지도에서 등록</a>해 주세요. 등록하면 나이스 시간표에서 교육과정을 계산해 반영합니다. 12월 11일까지는 보통 20분 안에, 그 뒤에는 다음 날 새벽에 반영됩니다.</p>
   </section>
@@ -66,6 +68,7 @@
     <ul>
       <li>출처: <a href="https://open.neis.go.kr/">나이스 교육정보 개방 포털</a>의 학급정보와 시간표입니다. 커뮤니티 학교의 값은 매일 새벽에 다시 계산하고, 12월 11일까지는 새로 등록한 학교를 5분마다 받습니다.</li>
       <li>학기마다 휴일과 학교 행사가 없는 한 주의 시간표를 기준으로 합니다. 여러 반 학생이 섞여 듣는 선택 과목은 반 수가 실제와 다를 수 있습니다.</li>
+      <li>고등학교 유형(일반고, 자율고, 특목고, 특성화고)은 나이스 학교기본정보의 구분을 따릅니다. 마이스터고는 특목고에 들어갑니다.</li>
       <li>정보 계열 과목은 이름에 정보, 인공지능, 데이터, 프로그래밍, 소프트웨어, 컴퓨팅 등이 들어간 과목입니다. 인공지능 수학처럼 수학 교과는 뺍니다.</li>
     </ul>
   </section>

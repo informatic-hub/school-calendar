@@ -1,5 +1,6 @@
 // 정보 교육과정 현황. data/profiles/info.json(커뮤니티 학교의 나이스 시간표에서 만든 정보 계열 과목)을 모아
-// 학년·학기별 편성 비율, 과목별 편성 시기, 학교 찾기를 보여 준다. 주소에 ?demo를 붙이면 예시 데이터로 그린다.
+// 학년·학기별 편성 비율, 과목별 편성 시기, 학교 찾기를 탭으로 보여 준다. 고등학교는 유형(일반고·자율고·특목고·특성화고)으로 나눠 볼 수 있다.
+// 고른 학교급·유형·탭은 주소에 남는다(예: ?lv=고등학교&hs=일반고#when). 주소에 ?demo를 붙이면 예시 데이터로 그린다.
 (function () {
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -19,7 +20,26 @@
   const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
   const hrs = (h) => +Number(h).toFixed(1);
 
-  const st = { all: [], level: "고등학교", q: "" };
+  const HS = ["일반고", "자율고", "특목고", "특성화고"];   // 나이스 고등학교 구분 순서
+  const TABS = ["rate", "when", "find"];
+  const url = new URLSearchParams(location.search);
+  const st = { all: [], level: url.get("lv") === "중학교" ? "중학교" : "고등학교", hs: url.get("hs") || "", tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "rate", q: "" };
+
+  // 고른 조건을 주소에 남긴다(링크로 공유)
+  function remember() {
+    const u = new URLSearchParams(location.search);
+    st.level === "중학교" ? u.set("lv", "중학교") : u.delete("lv");
+    st.hs && st.level === "고등학교" ? u.set("hs", st.hs) : u.delete("hs");
+    const q = u.toString().replace(/=(?=&|$)/g, "");
+    history.replaceState(null, "", `${location.pathname}${q ? `?${q}` : ""}${st.tab === "rate" ? "" : `#${st.tab}`}`);
+  }
+
+  function showTab(t) {
+    st.tab = t;
+    $("#tabs").querySelectorAll("button").forEach((b) => { const on = b.dataset.t === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
+    TABS.forEach((x) => { $(`#${x}`).hidden = x !== t; });
+    remember();
+  }
 
   // ---------- 집계 ----------
   // 학교 하나 → 과목 키 → { name, slots: { "학년-학기": [주당 시간, 듣는 반, 학급 수] } }
@@ -65,10 +85,20 @@
 
   // ---------- 그리기 ----------
   function render() {
-    const list = st.all.filter((s) => s.course === st.level);
-    $("#level").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.l === st.level));
+    const lv = st.all.filter((s) => s.course === st.level);
+    // 고등학교 유형: 등록한 학교가 있는 유형만 버튼으로 보여 준다
+    const kinds = st.level === "고등학교" ? HS.filter((h) => lv.some((s) => s.hs === h)) : [];
+    if (!kinds.includes(st.hs)) st.hs = "";
+    $("#types").hidden = kinds.length < 2;
+    $("#types").innerHTML = [["", "고등학교 전체", lv.length], ...kinds.map((h) => [h, h, lv.filter((s) => s.hs === h).length])]
+      .map(([v, l, n]) => `<button type="button" data-h="${esc(v)}" class="${v === st.hs ? "on" : ""}" aria-pressed="${v === st.hs}">${esc(l)}<small>${n}</small></button>`).join("");
+    const list = st.hs ? lv.filter((s) => s.hs === st.hs) : lv;
+    const label = st.hs || st.level;
+    $("#level").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.l === st.level); b.setAttribute("aria-pressed", b.dataset.l === st.level); });
     const year = Math.max(0, ...st.all.map((s) => s.year || 0));
-    $("#basis").textContent = list.length ? `${year}학년도 시간표 · ${st.level} ${list.length}곳` : "";
+    $("#basis").textContent = list.length ? `${year}학년도 시간표 · ${label} ${list.length}곳` : "";
+    remember();
+    const warn = list.length && list.length < 10 ? `<p class="cv-warn">${esc(label)} ${list.length}곳의 값입니다. 학교 수가 적어 한 학교만 달라도 비율이 크게 바뀝니다.</p>` : "";
     if (!list.length) {
       const msg = `<p class="cv-empty">아직 교육과정을 모은 ${st.level}가 없습니다. 커뮤니티 학교 지도에 등록하면 그 학교의 시간표에서 계산해 이곳에 반영합니다. 12월 11일까지는 보통 20분 안에, 그 뒤에는 다음 날 새벽에 반영됩니다.</p>`;
       $("#heat").innerHTML = msg; $("#patterns").innerHTML = msg;
@@ -93,12 +123,12 @@
       }).join("");
       return `<div class="h-row"><span class="n"><b>${esc(x.name)}</b><small>${list.length}곳 중 ${x.schools.length}곳</small></span>${cells}</div>`;
     }).join("");
-    $("#heat").innerHTML = `<div class="h-grid">${head}${rows}</div>`
+    $("#heat").innerHTML = `${warn}<div class="h-grid">${head}${rows}</div>`
       + `<p class="h-note" id="hnote" aria-live="polite"></p>`
       + `<div class="cv-scale"><span>적음</span><i style="background:linear-gradient(90deg,${[0.15, 0.4, 0.6, 0.8, 1].map(shade).join(",")})"></i><span>많음</span></div>`;
 
     // 과목별 편성 시기
-    $("#patterns").innerHTML = subs.map((x) => {
+    $("#patterns").innerHTML = warn + subs.map((x) => {
       const groups = {};
       for (const y of x.schools) { const p = patternOf(y.slots); (groups[p.key] ||= { p, n: 0, names: [] }).n++; groups[p.key].names.push(y.s.name); }
       const sorted = Object.values(groups).sort((a, b) => b.n - a.n);
@@ -148,7 +178,8 @@
           }
         }
         const sido = SIDO[Math.floor(rnd() * SIDO.length)];
-        out.push({ code: `demo${course[0]}${i}`, name: `예시${course === "중학교" ? "중" : "고"} ${i + 1}`, sido, sigungu: "예시구", course, year: 2026,
+        const hs = course === "중학교" ? "" : pick([[70, "일반고"], [12, "자율고"], [8, "특목고"], [10, "특성화고"]]);
+        out.push({ code: `demo${course[0]}${i}`, name: `예시${course === "중학교" ? "중" : "고"} ${i + 1}`, sido, sigungu: "예시구", course, hs, year: 2026,
           classes: N, info, have: { 1: ["1", "2", "3"], 2: ["1", "2", "3"] } });
       }
     };
@@ -166,6 +197,15 @@
 
   // ---------- 시작 ----------
   $("#level").addEventListener("click", (e) => { const b = e.target.closest("button[data-l]"); if (b) { st.level = b.dataset.l; render(); } });
+  $("#types").addEventListener("click", (e) => { const b = e.target.closest("button[data-h]"); if (b) { st.hs = b.dataset.h; render(); } });
+  $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-t]"); if (b) showTab(b.dataset.t); });
+  // 탭 사이를 화살표 키로 옮긴다
+  $("#tabs").addEventListener("keydown", (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return;
+    const t = TABS[(TABS.indexOf(st.tab) + d + TABS.length) % TABS.length];
+    showTab(t); $(`#tab-${t}`).focus(); e.preventDefault();
+  });
+  window.addEventListener("hashchange", () => { const t = location.hash.slice(1); if (TABS.includes(t)) showTab(t); });
   // 칸을 누르면(휴대폰) 마우스를 올렸을 때 보이는 설명을 표 아래에 적는다
   $("#heat").addEventListener("click", (e) => {
     const c = e.target.closest(".c"); if (!c) return;
@@ -188,6 +228,7 @@
     st.all = data.map((s) => ({ ...s, subj: bySchool(s) }));
     const hi = st.all.filter((s) => s.course === "고등학교").length, mi = st.all.filter((s) => s.course === "중학교").length;
     if (!hi && mi) st.level = "중학교";
+    showTab(st.tab);
     const upd = st.all.map((s) => s.updated).filter(Boolean).sort().pop();
     $("#kpis").innerHTML = `<span><b>${st.all.length}</b>곳 커뮤니티 학교</span><span><b>${hi}</b>곳 고등학교</span><span><b>${mi}</b>곳 중학교</span>`
       + (upd ? `<span class="u">${upd} 갱신</span>` : "");

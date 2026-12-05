@@ -8,6 +8,15 @@
 .cv-seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
 .cv-seg button{border:0;background:none;padding:8px 18px;border-radius:9px;font-weight:700;color:var(--sub);cursor:pointer}
 .cv-seg button.on{background:#2a6fa8;color:#fff;box-shadow:0 2px 6px rgba(42,111,168,.35)}
+.cv-types{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 14px}
+.cv-types button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:.9rem;font-weight:600;color:var(--sub);cursor:pointer}
+.cv-types button small{margin-left:5px;color:var(--faint);font-weight:500;font-variant-numeric:tabular-nums}
+.cv-types button.on{border-color:#2a6fa8;background:#eaf4fb;color:#1f4f78}.cv-types button.on small{color:#2a6fa8}
+.cv-tabs{display:flex;gap:2px;border-bottom:2px solid var(--line);margin:6px 0 16px;overflow-x:auto;scrollbar-width:none}
+.cv-tabs button{border:0;background:none;padding:11px 18px;font-size:1.05rem;font-weight:700;letter-spacing:-.02em;color:var(--faint);border-bottom:3px solid transparent;margin-bottom:-2px;cursor:pointer;white-space:nowrap}
+.cv-tabs button:hover{color:var(--ink)}
+.cv-tabs button.on{color:var(--ink);border-bottom-color:#2a6fa8}
+.cv-warn{grid-column:1/-1;margin:0 0 12px;padding:8px 12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:.86rem;word-break:keep-all}
 .cv-sec{margin-bottom:16px}
 .cv-sec h2{margin:0 0 4px;font-size:1.2rem;letter-spacing:-.02em}
 .cv-sec>.side{margin:0 0 14px;line-height:1.65;word-break:keep-all}
@@ -82,4 +91,5 @@
   .h-row .c small{font-size:.64rem}
   .cv-scale i{width:110px}
   .cv-seg{width:100%}.cv-seg button{flex:1}
+  .cv-tabs button{flex:1;padding:9px 4px;font-size:.88rem;line-height:1.3;white-space:normal;word-break:keep-all}
 }
