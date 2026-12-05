@@ -636,8 +636,9 @@ function showMine() {
   }
   $("#code").value = localStorage.getItem("joincode") || "";
   $("#sido").innerHTML = `<option value="">전국</option>` + SIDO.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join("");
-  const [sg, geo] = await Promise.all([fetch("geo/sigungu.json").then((r) => r.json()), fetch("geo/schools.json").then((r) => r.json())]);
-  GEO = geo.schools; $("#ref").textContent = geo.reference_date || "";
+  const [sg, geo, extra] = await Promise.all([fetch("geo/sigungu.json").then((r) => r.json()), fetch("geo/schools.json").then((r) => r.json()),
+    fetch("geo/schools-extra.json").then((r) => r.json()).catch(() => ({ schools: [] }))]);   // 위치 자료에 없는 온라인학교
+  GEO = geo.schools.concat(extra.schools.map((s) => s.slice(0, 5))); $("#ref").textContent = geo.reference_date || "";
   st.dist = sg.sigungu.map((f) => {
     const b = [180, 90, -180, -90];
     for (const poly of f.p) for (const ring of poly) for (const [lo, la] of ring) {

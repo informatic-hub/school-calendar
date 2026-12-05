@@ -5,8 +5,8 @@
   const BASE = document.currentScript ? new URL(".", document.currentScript.src).href : "";
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   const ALIAS = { "광주광역시": "전남광주통합특별시", "전라남도": "전남광주통합특별시", "강원도": "강원특별자치도", "전라북도": "전북특별자치도" };
-  // 정보 계열 과목. 인공지능 수학처럼 수학 교과는 뺀다(scripts/school_calendar.py의 INFO_SUBJECT와 같다).
-  const INFO = /정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝/, NOT_INFO = /수학|통계|정보통신윤리/;
+  // 정보 계열 과목. 인공지능 수학 같은 수학 교과와 회계 정보 처리 시스템 같은 다른 전공 과목은 뺀다(scripts/school_calendar.py의 INFO_SUBJECT와 같다).
+  const INFO = /정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝/, NOT_INFO = /수학|통계|정보통신윤리|회계|여행|건물|시설|농업|생육|병충해|CNC|밀링|선반|정보통신기기|액추에이터|편집디자인|출력용|생명정보/;
   const isInfo = (n) => INFO.test(n) && !NOT_INFO.test(n);
   const cache = {};
   const json = (url) => (cache[url] ||= fetch(BASE + url).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }));

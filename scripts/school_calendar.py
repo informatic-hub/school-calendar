@@ -499,6 +499,14 @@ def school_lookup(year: int) -> dict:
         for r in read_csv(p):
             out[(r["name"], r["sigungu"])] = r
             out.setdefault((r["name"], ""), r)
+    # 나이스에서 각종학교로 분류해 위 목록에 없는 공립 온라인학교(회원 등록 목록과 같은 파일)
+    extra = ROOT / "web" / "geo" / "schools-extra.json"
+    for name, region, _, _, kind, office, code in json.loads(extra.read_text(encoding="utf-8"))["schools"] if extra.exists() else []:
+        sido, _, sg = region.partition(" ")
+        r = {"school_code": code, "office_code": office, "name": name, "course": "고등학교" if kind == "고" else "중학교",
+             "sido": sido, "sigungu": sg}
+        out.setdefault((name, sg), r)
+        out.setdefault((name, ""), r)
     return out
 
 
@@ -671,8 +679,9 @@ def cmd_profiles(a) -> int:
 
 
 # 정보 계열 과목: 정보, 인공지능 기초, 데이터 과학, 프로그래밍, 소프트웨어와 생활 등. 인공지능 수학처럼 수학 교과는 뺀다.
+# 회계 정보 처리 시스템(상업), 농업 정보 관리, CNC 가공 프로그래밍(기계)처럼 다른 전공 과목도 뺀다.
 INFO_SUBJECT = re.compile(r"정보|인공지능|데이터|프로그래밍|소프트웨어|컴퓨터|컴퓨팅|코딩|알고리즘|머신러닝")
-NOT_INFO = re.compile(r"수학|통계|정보통신윤리")
+NOT_INFO = re.compile(r"수학|통계|정보통신윤리|회계|여행|건물|시설|농업|생육|병충해|CNC|밀링|선반|정보통신기기|액추에이터|편집디자인|출력용|생명정보")
 
 
 def info_of(p: dict) -> dict:
