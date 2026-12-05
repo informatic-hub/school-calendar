@@ -54,6 +54,10 @@ apps-script/                       회원 학교 등록 서버(Google Apps Scrip
 - 공개하는 값은 학교별 등록 인원과 시도별 통계입니다. 3명 미만인 시도는 경력 통계를 표시하지 않습니다.
 - 등록한 브라우저에서 언제든 고치거나 지울 수 있습니다. 서버 배포 방법은 [apps-script/README.md](apps-script/README.md)에 있습니다.
 
+## 참여하기
+
+정보 선생님 누구나 PR로 참여할 수 있습니다. 학사일정 정정, 정보 계열 과목 판정, 목록에 없는 학교는 [corrections/README.md](corrections/README.md)에서 표 한 줄로 고치고, 새 기능은 [CONTRIBUTING.md](CONTRIBUTING.md)를 따릅니다.
+
 ## 직접 실행
 
 ```bash

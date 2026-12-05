@@ -47,7 +47,7 @@ jobs:
         run: |
           git fetch origin ${{ github.base_ref }} --depth=1
           other=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep -v '^corrections/' || true)
-          if [ -n "$other" ]; then echo "::warning::corrections/ 밖의 파일이 바뀌었습니다. 관리자 확인이 필요합니다:"; echo "$other"; fi
+          if [ -n "$other" ]; then echo "::warning::corrections/ 밖의 파일이 바뀌었습니다. 관리자 확인이 필요합니다(오류가 아닙니다. CONTRIBUTING.md의 PR 설명 항목을 적어 주세요):"; echo "$other"; fi
 
   update:
     if: (github.event_name == 'schedule' && github.event.schedule == '0 20 * * 0') || (github.event_name == 'workflow_dispatch' && !inputs.only_profiles)
