@@ -1,5 +1,5 @@
 // 정보 교육과정 현황. data/profiles/info.json(커뮤니티 학교의 나이스 시간표에서 만든 정보 계열 과목)을 모아
-// 학년·학기별 편성 비율, 과목별 편성 시기, 학교 찾기를 탭으로 보여 준다. 고등학교는 유형(일반고·자율고·특목고·특성화고)으로 나눠 볼 수 있다.
+// 학년·학기별 편성 비율, 과목별 편성 시기, 학교 찾기를 탭으로 보여 준다. 고등학교는 유형(일반계=일반고+자율고, 일반고·자율고·특목고·특성화고)으로 나눠 볼 수 있다.
 // 고른 학교급·유형·탭은 주소에 남는다(예: ?lv=고등학교&hs=일반고#when). 주소에 ?demo를 붙이면 예시 데이터로 그린다.
 (function () {
   const $ = (s) => document.querySelector(s);
@@ -21,6 +21,9 @@
   const hrs = (h) => +Number(h).toFixed(1);
 
   const HS = ["일반고", "자율고", "특목고", "특성화고"];   // 나이스 고등학교 구분 순서
+  // 유형 버튼 하나가 고르는 학교 유형. '일반계'는 일반고와 자율고를 합친 묶음이다.
+  const GROUP = { 일반계: ["일반고", "자율고"] };
+  const pickHs = (v) => GROUP[v] || [v];
   const TABS = ["rate", "when", "find"];
   const url = new URLSearchParams(location.search);
   const st = { all: [], level: url.get("lv") === "중학교" ? "중학교" : "고등학교", hs: url.get("hs") || "", tab: TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "rate", q: "" };
@@ -87,12 +90,16 @@
   function render() {
     const lv = st.all.filter((s) => s.course === st.level);
     // 고등학교 유형: 등록한 학교가 있는 유형만 버튼으로 보여 준다
-    const kinds = st.level === "고등학교" ? HS.filter((h) => lv.some((s) => s.hs === h)) : [];
+    const present = st.level === "고등학교" ? HS.filter((h) => lv.some((s) => s.hs === h)) : [];
+    // 묶음은 그 안의 유형이 둘 다 있을 때만 보여 준다
+    const groups = Object.keys(GROUP).filter((g) => GROUP[g].every((h) => present.includes(h)));
+    const kinds = [...groups, ...present];
     if (!kinds.includes(st.hs)) st.hs = "";
+    const inHs = (s) => !st.hs || pickHs(st.hs).includes(s.hs);
     $("#types").hidden = kinds.length < 2;
-    $("#types").innerHTML = [["", "고등학교 전체", lv.length], ...kinds.map((h) => [h, h, lv.filter((s) => s.hs === h).length])]
+    $("#types").innerHTML = [["", "고등학교 전체", lv.length], ...kinds.map((h) => [h, GROUP[h] ? `${h}(${GROUP[h].join("+")})` : h, lv.filter((s) => pickHs(h).includes(s.hs)).length])]
       .map(([v, l, n]) => `<button type="button" data-h="${esc(v)}" class="${v === st.hs ? "on" : ""}" aria-pressed="${v === st.hs}">${esc(l)}<small>${n}</small></button>`).join("");
-    const list = st.hs ? lv.filter((s) => s.hs === st.hs) : lv;
+    const list = lv.filter(inHs);
     const label = st.hs || st.level;
     $("#level").querySelectorAll("button").forEach((b) => { b.classList.toggle("on", b.dataset.l === st.level); b.setAttribute("aria-pressed", b.dataset.l === st.level); });
     const year = Math.max(0, ...st.all.map((s) => s.year || 0));
