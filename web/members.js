@@ -143,10 +143,15 @@ function placePins() {
     const max = Math.max(5, ...Object.values(sum).map((v) => v.n));
     const mineSido = st.mine && sidoOf(st.mine.region);
     sum["해외"] ||= { n: 0, schools: 0 };   // 해외는 등록이 없어도 지구 모양으로 보여 둔다
-    pinsEl.innerHTML = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
-      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = Math.round(26 + 8 * t);   // 인원 차이는 색으로 보이고, 크기는 조금만 키운다
+    // 인원 차이는 색으로 보이고, 크기는 조금만 키운다
+    const items = Object.entries(sum).filter(([k]) => SIDO_AT[k]).map(([k, v]) => {
+      const [x, y] = P(...SIDO_AT[k]), t = Math.sqrt(v.n / max), z = k === "해외" ? Math.max(30, Math.round(26 + 8 * t)) : Math.round(26 + 8 * t);
+      return { k, v, t, z, x, y, w: Math.max(z, [...(k === "해외" ? "해외" : short(k))].length * 12 + 4) };
+    });
+    declutter(items);
+    pinsEl.innerHTML = items.map(({ k, v, t, z, x, y }) => {
       if (k === "해외") {
-        const g = Math.max(30, z), tipText = v.n ? `해외 · 선생님 ${v.n}명, 학교 ${v.schools}곳` : "해외 학교(재외 한국학교 등)도 등록할 수 있습니다 · 눌러서 등록하기";
+        const g = z, tipText = v.n ? `해외 · 선생님 ${v.n}명, 학교 ${v.schools}곳` : "해외 학교(재외 한국학교 등)도 등록할 수 있습니다 · 눌러서 등록하기";
         return `<div class="pin sido globe${k === mineSido ? " me" : ""}" data-sido="해외" data-n="${v.n}" data-tip="${esc(tipText)}" style="transform:translate(${x}px,${y}px)">`
           + `<div class="d" style="width:${g}px;height:${g}px">${GLOBE}</div>${v.n ? `<b class="gn" style="left:${g * 0.32}px;top:${-g * 0.62}px">${v.n}</b>` : ""}<span class="sn" style="top:${g / 2 + 3}px">해외</span></div>`;
       }
@@ -170,6 +175,24 @@ function placePins() {
       + `<div class="d">${esc(shortName(s.name))}${s.n > 1 ? `<em>${s.n}</em>` : ""}</div></div>`);
   }
   pinsEl.innerHTML = out.join("");
+}
+// 시도 원이 서로 겹치지 않게 조금씩 밀어 낸다. 원과 그 아래 이름을 한 상자로 보고, 겹치면 덜 겹친 축으로 반씩 민다.
+// 휴대폰처럼 지도가 작으면 서울·인천·경기 원이 서로를 가리므로 필요하다. 지도가 크면 거의 움직이지 않는다.
+function declutter(items) {
+  const area = (p) => [p.x - p.w / 2, p.y - p.z / 2, p.x + p.w / 2, p.y + p.z / 2 + 16];
+  for (let it = 0; it < 80; it++) {
+    let moved = false;
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const a = area(items[i]), b = area(items[j]);
+      const ox = Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + 2, oy = Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + 2;
+      if (ox <= 0 || oy <= 0) continue;
+      moved = true;
+      const p = items[i], q = items[j];
+      if (ox < oy) { const d = (p.x <= q.x ? -1 : 1) * ox / 2; p.x += d; q.x -= d; }
+      else { const d = (p.y <= q.y ? -1 : 1) * oy / 2; p.y += d; q.y -= d; }
+    }
+    if (!moved) break;
+  }
 }
 // 해외 원: 위선과 경선을 그린 지구 모양
 const GLOBE = `<svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="8.5" ry="19"/><path d="M20 1v38M1 20h38M4.2 10.5h31.6M4.2 29.5h31.6"/><circle cx="20" cy="20" r="19"/></svg>`;
