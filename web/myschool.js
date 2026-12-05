@@ -1,6 +1,6 @@
 // 우리 학교 학사일정. 회원 학교 지도에 등록한 학교(localStorage "member")의 일정을
 // 학사일정 데이터(data/index.json, data/<학년도>/<교육청>.json)에서 찾아 보여 준다.
-// 학사일정 캘린더(app.js)와 회원 학교 지도(members.js)가 함께 사용한다.
+// 학교 정보 창(school.js)이 학교 코드를 찾을 때 find를 사용한다.
 (function () {
   // 일정 종류별 색. pastel은 배경, deep은 막대·칸 색, ink는 글자색.
   const KC = {
