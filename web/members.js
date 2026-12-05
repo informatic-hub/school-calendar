@@ -465,12 +465,13 @@ function search(q) {
 $("#q").addEventListener("input", (e) => {
   const r = search(e.target.value);
   $("#list").innerHTML = r.map((s, i) => `<button type="button" data-i="${i}">${esc(s[0])}<small>${esc(s[1])}</small></button>`).join("")
-    || (e.target.value.trim().length >= 2 ? `<p class="muted">찾는 학교가 없습니다. 중학교와 고등학교만 등록할 수 있습니다. 온라인학교처럼 목록에 없는 학교는 <a href="https://github.com/informatic-hub/school-calendar/blob/main/corrections/README.md#등록-검색에-없는-학교-schoolscsv" target="_blank" rel="noopener">더해 달라고 요청</a>할 수 있습니다.</p>` : "");
+    || (e.target.value.trim().length >= 2 ? `<p class="muted">찾는 학교가 없습니다. 중학교와 고등학교만 등록할 수 있습니다.</p>` : "");
+  $("#miss").hidden = e.target.value.trim().length < 2;   // 검색하는 동안만 작게 보인다(목록에 없는 학교 추가 안내)
   $("#list").onclick = (ev) => { const btn = ev.target.closest("button"); if (btn) choose(r[btn.dataset.i]); };
 });
 function choose(s) {
   st.pick = s;
-  $("#list").innerHTML = ""; $("#q").value = ""; $("#q").parentElement.hidden = true;
+  $("#list").innerHTML = ""; $("#q").value = ""; $("#q").parentElement.hidden = true; $("#miss").hidden = true;
   $("#chosen").hidden = false;
   $("#chosen").innerHTML = `<span><b>${esc(s[0])}</b><small>${esc(s[1])}</small></span><a id="rechoose">다시 찾기</a>`;
   $("#rechoose").onclick = () => { st.pick = null; $("#chosen").hidden = true; $("#q").parentElement.hidden = false; $("#q").focus(); calc(); };

@@ -89,6 +89,9 @@
 .picklist button:hover{border-color:#93c5fd;background:var(--accent-p)}
 .picklist small,.chosen small{color:var(--sub);margin-left:6px}
 .picklist p{margin:6px 0 2px;font-size:.84rem}
+.miss{margin:6px 2px 0;font-size:.78rem;color:var(--sub)}
+.miss a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+.miss a:hover{color:var(--accent)}
 .chosen{margin-top:8px;background:var(--accent-p);border:1px solid #bfdbfe;border-radius:var(--r-sm);padding:8px 11px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .chosen a{cursor:pointer;font-size:.84rem;white-space:nowrap}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
